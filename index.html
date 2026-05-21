@@ -1,0 +1,3925 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premium Meat Cost & Yield Intelligence Suite</title>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- Tesseract.js (Client-side OCR) -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<!-- Pretendard Font -->
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+
+<style>
+:root {
+  --bg-primary: #090d16;
+  --bg-secondary: #111827;
+  --bg-panel: rgba(17, 24, 39, 0.75);
+  --bg-panel-solid: #1f2937;
+  --border-color: rgba(75, 85, 99, 0.35);
+  --accent-color: #f59e0b; /* Amber */
+  --accent-neon: #ff6b00; /* Neon Orange */
+  --accent-blue: #3b82f6;
+  --text-primary: #f9fafb;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --font-main: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+  --font-display: 'Outfit', sans-serif;
+  --shadow-premium: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  --glow-amber: 0 0 15px rgba(245, 158, 11, 0.3);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: var(--font-main);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(75, 85, 99, 0.5) transparent;
+}
+
+body {
+  background: var(--bg-primary);
+  background-image: radial-gradient(circle at 10% 20%, rgba(17, 24, 39, 0.8) 0%, rgba(9, 13, 22, 1) 90%);
+  color: var(--text-primary);
+  min-height: 100vh;
+  padding-bottom: 50px;
+}
+
+/* Header */
+.header {
+  background: rgba(17, 24, 39, 0.85);
+  backdrop-filter: blur(16px);
+  padding: 24px 40px;
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.header-title h1 {
+  font-family: var(--font-display), var(--font-main);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, #fff 30%, var(--accent-color) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.header-title p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  font-weight: 400;
+}
+
+
+/* Container */
+.container {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* Navigation Tabs */
+.tabs {
+  display: flex;
+  background: rgba(17, 24, 39, 0.5);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 6px;
+  margin-bottom: 24px;
+  gap: 6px;
+  width: max-content;
+}
+.tab {
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tab:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+.tab.active {
+  background: var(--accent-color);
+  color: #000;
+  font-weight: 700;
+  box-shadow: var(--glow-amber);
+}
+
+/* Sections */
+.section {
+  display: none;
+  animation: fadeIn 0.4s ease-out;
+}
+.section.active {
+  display: block;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Cards & Panels */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.card {
+  background: var(--bg-panel);
+  border-radius: 14px;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-premium);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--border-color), transparent);
+}
+.card .label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+.card .value {
+  font-family: var(--font-display), var(--font-main);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 2px;
+}
+.card .sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+/* Paneling Layout */
+.panel {
+  background: var(--bg-panel);
+  border-radius: 16px;
+  padding: 24px;
+  border: 1px solid var(--border-color);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-premium);
+  margin-bottom: 20px;
+  position: relative;
+}
+.panel h3 {
+  font-size: 16px;
+  color: var(--accent-color);
+  margin-bottom: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 2-Column Grid Layout */
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.grid-simulator {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 20px;
+  align-items: start;
+}
+
+/* Forms & Inputs */
+.input-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  align-items: center;
+}
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 140px;
+}
+.input-group label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.input-row label.inline-label {
+  min-width: 100px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+input[type=number], input[type=text], input[type=date], select {
+  background: rgba(9, 13, 22, 0.6);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 8px 12px;
+  border-radius: 8px;
+  width: 100%;
+  font-size: 13px;
+  transition: all 0.2s ease;
+}
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+}
+
+/* Custom Slider styling */
+.slider-container {
+  margin-bottom: 16px;
+}
+.slider-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+.slider-header span.val-display {
+  color: var(--accent-color);
+  font-weight: 700;
+}
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 5px;
+  background: #1f2937;
+  outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  cursor: pointer;
+  transition: background .15s ease-in-out;
+}
+input[type=range]::-webkit-slider-thumb:hover {
+  background: var(--accent-neon);
+}
+
+/* Toggle Switch */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 38px;
+  height: 20px;
+}
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.switch-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: rgba(255,255,255,0.15);
+  transition: .3s;
+  border-radius: 20px;
+  border: 1px solid var(--border-color);
+}
+.switch-slider:before {
+  position: absolute;
+  content: "";
+  height: 14px;
+  width: 14px;
+  left: 2px;
+  bottom: 2px;
+  background-color: var(--text-secondary);
+  transition: .3s;
+  border-radius: 50%;
+}
+input:checked + .switch-slider {
+  background-color: var(--accent-color);
+}
+input:checked + .switch-slider:before {
+  transform: translateX(18px);
+  background-color: #000;
+}
+
+/* Compliance CSS */
+.circle-bg {
+  stroke: rgba(255, 255, 255, 0.05);
+}
+.circle {
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.5s ease;
+}
+.lightbox-modal {
+  display: none;
+  position: fixed;
+  z-index: 10000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.85);
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+  transition: opacity 0.25s ease;
+}
+.lightbox-content {
+  max-width: 90%;
+  max-height: 85%;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.15);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+  object-fit: contain;
+}
+.lightbox-close {
+  position: absolute;
+  top: 24px;
+  right: 32px;
+  color: var(--text-primary);
+  font-size: 40px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.2s;
+}
+.lightbox-close:hover {
+  color: var(--accent-neon);
+}
+.toast-msg {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--card-bg);
+  border: 1px solid var(--accent-color);
+  color: var(--text-primary);
+  padding: 12px 20px;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  z-index: 100000;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: slideUpIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes slideUpIn {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 8px;
+}
+th {
+  background: rgba(31, 41, 55, 0.6);
+  padding: 10px;
+  text-align: center;
+  color: var(--accent-color);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border-color);
+}
+td {
+  padding: 10px;
+  text-align: center;
+  border-bottom: 1px solid rgba(75, 85, 99, 0.2);
+}
+tr:hover td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* Buttons */
+button {
+  background: var(--accent-color);
+  color: #000;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+button:hover {
+  background: var(--accent-neon);
+  box-shadow: 0 0 12px rgba(255, 107, 0, 0.4);
+}
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.btn-danger {
+  background: var(--danger);
+  color: white;
+}
+.btn-danger:hover {
+  background: #dc2626;
+  box-shadow: 0 0 10px rgba(220, 38, 38, 0.4);
+}
+.btn-secondary {
+  background: #374151;
+  color: var(--text-primary);
+}
+.btn-secondary:hover {
+  background: #4b5563;
+  box-shadow: none;
+}
+
+/* Custom Yield Funnel Layout */
+.funnel-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: rgba(9, 13, 22, 0.4);
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  margin-top: 10px;
+}
+.funnel-stage {
+  display: flex;
+  align-items: center;
+  position: relative;
+  height: 38px;
+  border-radius: 6px;
+  overflow: hidden;
+  transition: all 0.4s ease-in-out;
+}
+.funnel-bar {
+  height: 100%;
+  background: linear-gradient(90deg, rgba(245,158,11,0.85) 0%, rgba(255,107,0,0.85) 100%);
+  display: flex;
+  align-items: center;
+  padding-left: 16px;
+  font-weight: 700;
+  color: #000;
+  font-size: 13px;
+  transition: width 0.4s ease-in-out;
+}
+.funnel-stage.trim .funnel-bar {
+  background: linear-gradient(90deg, #3b82f6aa 0%, #1d4ed8aa 100%);
+  color: #fff;
+}
+.funnel-stage.cook .funnel-bar {
+  background: linear-gradient(90deg, #10b981aa 0%, #047857aa 100%);
+  color: #fff;
+}
+.funnel-label {
+  position: absolute;
+  right: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+}
+
+/* Byproduct list container */
+.byproduct-item {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+
+/* Struggles Warning Report card */
+.warning-report {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px dashed var(--danger);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 16px;
+}
+.warning-report-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--danger);
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.warning-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.warning-row span:last-child {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.tag-safe { background: #064e3b; color: #34d399; }
+.tag-warn { background: #78350f; color: #fbbf24; }
+.tag-danger { background: #7f1d1d; color: #f87171; }
+.safe { color: #34d399; }
+.warn { color: #fbbf24; }
+.danger { color: #f87171; }
+.api-status {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.api-on { background: var(--success); }
+/* Mobile responsiveness & Touch target optimization */
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    gap: 12px;
+    padding: 16px 20px;
+  }
+  .header-title h1 {
+    justify-content: center;
+    font-size: 20px;
+  }
+  .container {
+    padding: 12px 10px;
+  }
+  
+  /* Grid layout for tabs on small screens to show everything at a glance without scrolling */
+  .tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    background: rgba(17, 24, 39, 0.4);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 6px;
+    overflow: hidden;
+  }
+  .tab {
+    padding: 10px 6px;
+    font-size: 12px;
+    white-space: normal;
+    text-align: center;
+    justify-content: center;
+    border-radius: 6px;
+  }
+  .tab:last-child {
+    grid-column: span 2;
+  }
+
+  .grid2 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .grid-simulator {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .input-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .input-group {
+    width: 100%;
+  }
+  
+  /* Responsive Table styling */
+  table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  .panel {
+    padding: 16px;
+    border-radius: 12px;
+  }
+  
+  /* Adjust charts width */
+  canvas {
+    max-width: 100% !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">
+    <h1>📋 Meat Compliance & Stock Intelligence (M.C.S.I)</h1>
+    <p>축산물 법적 의무 서류·위생 관리 및 실시간 재고·신선도 최적화 솔루션</p>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('compliance')">📋 일일 법적 리스크 & 서류</button>
+    <button class="tab" onclick="switchTab('inventory')">📦 실재고 조사 & 신선도</button>
+    <button class="tab" onclick="switchTab('analysis')">📊 시세 및 원가 분석</button>
+    <button class="tab" onclick="switchTab('settings')">⚙️ 설정</button>
+  </div>
+
+  <!-- SECTION: 실재고 조사 & 신선도 관리 (tab-inventory) -->
+  <div id="tab-inventory" class="section">
+    <div class="grid2">
+      <!-- 1. Stock Register Panel -->
+      <div class="panel">
+        <h3>📦 신규 재고 등록</h3>
+        <p style="font-size:12px; color:var(--text-secondary); margin-bottom: 12px;">
+          입고되는 원육의 이력번호, 품목, 중량/수량 및 유통기한을 등록하여 매장 자산 및 유통기한을 통합 관리합니다.
+        </p>
+        <div class="input-row" style="margin-bottom:10px;">
+          <div class="input-group" style="flex:1;">
+            <label>입고 일자</label>
+            <input type="date" id="inventoryDate">
+          </div>
+          <div class="input-group" style="flex:1.5;">
+            <label>이력번호 (12자리)</label>
+            <input type="text" id="inventoryTraceNo" placeholder="예: 002103401234">
+          </div>
+        </div>
+        <div class="input-row" style="margin-bottom:10px;">
+          <div class="input-group" style="flex:1;">
+            <label>구분</label>
+            <select id="inventorySpecies" style="width:100%;">
+              <option value="pork" selected>🐷 한돈 (돼지)</option>
+              <option value="beef">🐮 한우/수입우 (소)</option>
+              <option value="other">🐔 기타 축종</option>
+            </select>
+          </div>
+          <div class="input-group" style="flex:2;">
+            <label>품목 선택</label>
+            <select id="inventoryProductId" onchange="toggleCustomProductInput()" style="width:100%;">
+              <option value="custom">기타 (직접 입력)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Custom Product Details Row -->
+        <div id="customProductRow" class="input-row" style="margin-bottom:10px; display:none;">
+          <div class="input-group" style="flex:2;">
+            <label>품목명 (직접입력)</label>
+            <input type="text" id="inventoryCustomName" placeholder="예: 한우 업진살">
+          </div>
+          <div class="input-group" style="flex:1;">
+            <label>원가 (원/kg)</label>
+            <input type="number" id="inventoryCustomPricePerKg" placeholder="예: 25000">
+          </div>
+        </div>
+
+        <div class="input-row" style="margin-bottom:10px;">
+          <div class="input-group" style="flex:1.5;">
+            <label>중량 또는 수량 구분</label>
+            <select id="inventoryAmountType" onchange="updateAmountPlaceholder()" style="width:100%;">
+              <option value="weight" selected>중량 (kg)</option>
+              <option value="quantity">수량 (팩/인분)</option>
+            </select>
+          </div>
+          <div class="input-group" style="flex:1;">
+            <label>수량/중량값</label>
+            <input type="number" step="0.01" id="inventoryAmount" placeholder="예: 12.5">
+          </div>
+        </div>
+
+        <div class="input-row" style="margin-bottom:12px;">
+          <div class="input-group" style="flex:1.5;">
+            <label>유통기한</label>
+            <input type="date" id="inventoryExpiryDate">
+          </div>
+          <div class="input-group" style="flex:1;">
+            <label>보관 상태</label>
+            <select id="inventoryStatus" style="width:100%;">
+              <option value="fresh" selected>🟢 신선 (냉장)</option>
+              <option value="frozen">🔵 냉동 보관</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="input-group" style="margin-bottom:16px;">
+          <label>매입처 (공급처)</label>
+          <input type="text" id="inventorySupplier" placeholder="예: 현대축산, 삼백식품">
+        </div>
+
+        <button onclick="registerInventory()" style="width:100%;">📥 재고 등록하기</button>
+      </div>
+
+      <!-- 2. Stock Valuation & Warning Panel -->
+      <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+          <h3>💡 실재고 자산 가치 및 신선도 현황</h3>
+          <p style="font-size:12px; color:var(--text-secondary); margin-bottom: 16px;">
+            등록된 실재고의 유통기한 임박일수를 기준으로 신선도 상태를 실시간 평가하고 점포 자산 총액을 계산합니다.
+          </p>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+            <div style="background:rgba(255,255,255,0.02); padding:16px; border-radius:8px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:11px; color:var(--text-secondary);">총 재고 자산 가치</div>
+              <div id="totalInventoryValuation" style="font-size:20px; font-weight:800; color:var(--accent-neon); margin-top:4px;">0 원</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.02); padding:16px; border-radius:8px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:11px; color:var(--text-secondary);">신선도 경고 품목 수</div>
+              <div id="inventoryWarningCount" style="font-size:20px; font-weight:800; color:#ef4444; margin-top:4px;">0 개</div>
+            </div>
+          </div>
+
+          <div class="warning-box" style="background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.2); padding:12px; border-radius:8px; display:none;" id="inventoryWarningAlert">
+            <h4 style="color:#ef4444; margin-bottom:4px; font-size:13px;">🚨 유통기한 임박 및 경고 품목 발생!</h4>
+            <p style="font-size:11px; color:var(--text-secondary); line-height:1.4;" id="inventoryWarningAlertDesc">
+              유통기한이 3일 이내인 신선육 재고가 있습니다. 즉시 냉동 전환하거나 폐기 처리하십시오.
+            </p>
+          </div>
+        </div>
+
+        <div style="background:rgba(255,255,255,0.01); padding:12px; border-radius:6px; font-size:11px; color:var(--text-secondary); border:1px solid rgba(255,255,255,0.03); margin-top:16px;">
+          💡 <strong>신선도 경고 기준:</strong><br>
+          - 남은 기한 3일 이하: <span style="color:#f59e0b; font-weight:bold;">경고 (Warning)</span><br>
+          - 유통기한 초과: <span style="color:#ef4444; font-weight:bold;">폐기 대상 (Expired)</span><br>
+          - 냉동 보관 품목은 기한 경고에서 제외되며 신선도가 보존됩니다.
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Real-time Inventory Table -->
+    <div class="panel" style="margin-top:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+        <h3>📦 실시간 매장 재고 현황</h3>
+        <div style="display:flex; gap:10px;">
+          <select id="filterInventorySpecies" onchange="renderInventoryList()" style="width:130px; font-size:12px; padding:6px 12px; height:32px;">
+            <option value="all" selected>모든 축종</option>
+            <option value="pork">한돈 (돼지)</option>
+            <option value="beef">한우/수입우 (소)</option>
+            <option value="other">기타</option>
+          </select>
+          <select id="filterInventoryStatus" onchange="renderInventoryList()" style="width:130px; font-size:12px; padding:6px 12px; height:32px;">
+            <option value="all" selected>모든 상태</option>
+            <option value="fresh">🟢 신선 (냉장)</option>
+            <option value="frozen">🔵 냉동</option>
+            <option value="warning">🟡 경고 (3일이하)</option>
+            <option value="expired">🔴 기한만료</option>
+            <option value="disposed">⚫ 폐기 완료</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="history-table">
+        <table>
+          <thead>
+            <tr>
+              <th>입고일자</th>
+              <th>이력번호</th>
+              <th>품목명</th>
+              <th>수량 / 중량</th>
+              <th>유통기한</th>
+              <th>남은 기한</th>
+              <th>신선도 상태</th>
+              <th>자산 평가액</th>
+              <th>작업 관리</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryListBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: 시세 및 원가 분석 (tab-analysis) -->
+  <div id="tab-analysis" class="section">
+    <div class="sub-tabs">
+      <button class="sub-tab active" onclick="switchSubTab('analysis-daily')">📈 시세 모니터링</button>
+      <button class="sub-tab" onclick="switchSubTab('analysis-simulator')">🥩 수율 시뮬레이터</button>
+      <button class="sub-tab" onclick="switchSubTab('analysis-carcass')">💸 지육 가격 배분</button>
+    </div>
+
+    <div id="sub-tab-analysis-daily" class="sub-section">
+      <div class="cards" id="dashboard-cards"></div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>📈 원가 추이 (최근 30일)</h3>
+        <div style="height: 300px; position: relative;"><canvas id="trendChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>📊 괴리율 추이</h3>
+        <div style="height: 300px; position: relative;"><canvas id="gapChart"></canvas></div>
+      </div>
+    </div>
+    
+    <div class="panel">
+      <h3>📝 시세 입력 / 이력</h3>
+      <div class="input-row">
+        <div class="input-group">
+          <label>날짜</label>
+          <input type="date" id="inputDate">
+        </div>
+        <div class="input-group">
+          <label>조회 품목</label>
+          <select id="apiSpecies" onchange="renderAll()" style="width: 140px;">
+            <option value="pork" selected>🐷 한돈 (돼지 지육)</option>
+            <option value="beef">🐮 한우 (소 지육)</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>도매가 (원/kg)</label>
+          <input type="number" id="inputPrice" placeholder="예: 5800">
+        </div>
+        <div class="input-group">
+          <label>납품원가 (원/kg)</label>
+          <input type="number" id="inputSupplyCost" placeholder="수동입력 주차별">
+        </div>
+        <div style="margin-top: 18px; display:flex; gap: 8px;">
+          <button onclick="addEntry()">➕ 추가</button>
+          <button class="btn-secondary" onclick="fetchAPI()">⚡ API 조회</button>
+        </div>
+        <span id="apiStatus" style="margin-top: 18px; font-size: 13px;"></span>
+      </div>
+      
+      <div class="history-table">
+        <table>
+          <thead>
+            <tr>
+              <th>날짜</th>
+              <th>산지가(원/kg)</th>
+              <th>순살환산가(EP)</th>
+              <th>가공비</th>
+              <th>적정원가</th>
+              <th>납품원가(입력)</th>
+              <th>괴리금액</th>
+              <th>괴리율</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: 수율·원가 시뮬레이터 -->
+  <div id="sub-tab-analysis-simulator" class="sub-section" style="display: none;">
+    <div class="grid-simulator">
+      
+      <!-- Left Config panel -->
+      <div class="panel">
+        <h3>⚙️ 정육 수율 및 원가 설정</h3>
+
+        <!-- Work Mode selection -->
+        <div class="input-row" style="background: rgba(255,255,255,0.03); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 16px;">
+          <span style="font-size: 13px; font-weight: 700; color: var(--accent-color); margin-right: 12px;">작업 방식:</span>
+          <label style="font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+            <input type="radio" name="simWorkMode" value="boxed" checked onchange="toggleSimWorkMode()"> 📦 박스 부분육 정선 (현대식)
+          </label>
+          <label style="font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-left: 12px;">
+            <input type="radio" name="simWorkMode" value="carcass" onchange="toggleSimWorkMode()"> 🥩 지육 발골/정형 (전통식)
+          </label>
+        </div>
+        
+        <div class="input-row">
+          <div class="input-group">
+            <label>육류 프리셋 선택</label>
+            <select id="simPreset" onchange="loadSimPreset()">
+              <option value="custom">-- 사용자 정의 --</option>
+              <optgroup label="🇰🇷 국산 원육 (한돈/한우)">
+                <option value="pork_belly_basic">한돈 삼겹살 (기본 정형)</option>
+                <option value="pork_belly_deep">한돈 삼겹살 (완전 손질)</option>
+                <option value="pork_collar">한돈 목심 (구이용)</option>
+                <option value="beef_ribeye">한우 등심 (기본 정형)</option>
+                <option value="beef_rib">소갈비 (대정형 발골)</option>
+              </optgroup>
+              <optgroup label="🇺🇸🇨🇦 수입 소고기 (미트와치)">
+                <option value="us_chuckeyeroll">수입 척아이롤 (Chuck Eye Roll)</option>
+                <option value="us_ribfinger">수입 갈비살 (Rib Finger)</option>
+                <option value="us_brisket">수입 양지 (Brisket)</option>
+                <option value="us_topblade">수입 탑블레이드 / 부채살 (Top Blade)</option>
+                <option value="us_shortplate">수입 우삼겹 (Short Plate)</option>
+                <option value="us_ribeye">미국 소 등심 (알등심 sub-primal)</option>
+                <option value="us_tenderloin">미국 소 안심 (PSMO)</option>
+              </optgroup>
+              <optgroup label="🐷 수입 돼지고기">
+                <option value="import_pork_belly">수입 삼겹살 (Pork Belly)</option>
+                <option value="import_pork_collar">수입 목살 (Collar Butt)</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+
+        <div id="simBoxWarning" style="font-size: 12px; color: var(--accent-color); background: rgba(245, 158, 11, 0.05); padding: 10px; border-radius: 8px; border: 1px solid rgba(245, 158, 11, 0.2); margin-bottom: 16px; line-height: 1.4;">
+          💡 <b>박스 삼겹살 지방정선 팁:</b> 농림축산식품부 품질 기준(지방 두께 1cm 이하 권장)에 따라 비계를 과도하게 잘라내면 로스율이 15%~25% 이상 치솟으며, 실원가는 kg당 수천 원 상승합니다.
+        </div>
+
+        <div class="grid2">
+          <div class="input-group">
+            <label id="labelApCost">박스 매입 단가 (원/kg)</label>
+            <input type="number" id="simApCost" value="15000" oninput="calculateSimulator()">
+          </div>
+          <div class="input-group">
+            <label id="labelApWeight">박스 총 중량 (kg)</label>
+            <input type="number" id="simApWeight" value="10" oninput="calculateSimulator()">
+          </div>
+        </div>
+
+        <!-- Multi-stage Yield Sliders -->
+        <div class="slider-container" style="margin-bottom: 20px;">
+          <div class="slider-header">
+            <span id="labelTrimLoss">지방 정선 로스율 (비계/근막 제거)</span>
+            <span><span id="simTrimLossDisplay" class="val-display">12.0</span>%</span>
+          </div>
+          <input type="range" id="simTrimLoss" min="0" max="60" step="0.5" value="12" oninput="calculateSimulator()">
+        </div>
+
+        <!-- 🧪 양념육 마진 부스터 설정 카드 -->
+        <div class="marinated-card" style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); padding: 16px; border-radius: 12px; margin-top: 16px; margin-bottom: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+            <h4 style="font-size: 14px; color: var(--accent-neon); margin: 0; display:flex; align-items:center; gap: 6px;">🧪 양념육 가치 부가 시뮬레이터 (배합 중량 가산)</h4>
+            <label class="switch">
+              <input type="checkbox" id="useMarinated" onchange="toggleMarinatedSection()">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          
+          <div id="marinatedInputs" style="display: none; flex-direction: column; gap: 12px;">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div class="input-group">
+                <label style="font-size: 12px;">양념 비율 (% 대비 원육)</label>
+                <input type="number" id="sauceRatio" value="25" min="0" max="100" oninput="calculateSimulator()">
+              </div>
+              <div class="input-group">
+                <label style="font-size: 12px;">양념 원가 (원/kg)</label>
+                <input type="number" id="sauceCost" value="2500" oninput="calculateSimulator()">
+              </div>
+            </div>
+            
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div class="input-group">
+                <label style="font-size: 12px;">야채 비율 (% 대비 원육)</label>
+                <input type="number" id="vegRatio" value="15" min="0" max="100" oninput="calculateSimulator()">
+              </div>
+              <div class="input-group">
+                <label style="font-size: 12px;">야채 원가 (원/kg)</label>
+                <input type="number" id="vegCost" value="3000" oninput="calculateSimulator()">
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label style="font-size: 12px;">양념 완제품 판매가 (원/100g)</label>
+              <input type="number" id="marinatedRetailPrice" value="1980" oninput="calculateSimulator()">
+            </div>
+
+            <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px dashed rgba(255,255,255,0.05);">
+              💡 <b>양념 전환 노하우:</b> 원육에 간장/고추장 양념과 야채(양파, 파)를 배합하면 완제품 중량이 약 30%~50% 가산(증량)됩니다. 비선호 부위나 손질 정선육(Trim)을 양념 주물럭/불고기로 기획하여 부가가치를 극대화할 수 있습니다.
+            </div>
+          </div>
+        </div>
+
+        <!-- Byproduct Credits -->
+        <h4 style="font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; margin-top: 14px;">🍖 부산물 회수 공제 (Byproduct Credit)</h4>
+        <div id="byproductsList">
+          <div class="byproduct-item">
+            <input type="text" placeholder="부산물 명칭 (예: 돈골)" style="flex:2" class="by-name" value="등뼈">
+            <input type="number" placeholder="중량(kg)" style="flex:1" class="by-weight" value="1.5" oninput="calculateSimulator()">
+            <input type="number" placeholder="단가(원/kg)" style="flex:1.5" class="by-price" value="1500" oninput="calculateSimulator()">
+          </div>
+        </div>
+
+
+        <!-- Expense Apportionment -->
+        <h4 style="font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; margin-top: 14px;">💸 직접 경비 및 배부액</h4>
+        <div class="grid2">
+          <div class="input-group">
+            <label>추가 직접 가공비 (원/kg)</label>
+            <input type="number" id="simCostProcess" value="1200" oninput="calculateSimulator()">
+          </div>
+          <div class="input-group">
+            <label>소포장/부재료비 (팩/테이블당, 원)</label>
+            <input type="number" id="simCostPack" value="500" oninput="calculateSimulator()">
+          </div>
+        </div>
+
+        <!-- Target Margin settings -->
+        <div class="slider-container" style="margin-top: 14px;">
+          <div class="slider-header">
+            <span>목표 마진율 (Target Gross Margin)</span>
+            <span><span id="simMarginDisplay" class="val-display">30.0</span>%</span>
+          </div>
+          <input type="range" id="simMargin" min="5" max="60" step="0.5" value="30" oninput="calculateSimulator()">
+        </div>
+      </div>
+
+      <!-- Right Output Panel -->
+      <div class="panel">
+        <h3>📊 수율 분석 및 실원가 리포트</h3>
+        
+        <!-- Yield Funnel -->
+        <div class="funnel-container">
+          <div class="slider-header" style="margin-bottom: 4px;"><span>수율 흐름 (AP ➡️ EP)</span></div>
+          <div class="funnel-stage">
+            <div id="funnelApBar" class="funnel-bar" style="width: 100%">원물 (AP) 100%</div>
+            <span id="funnelApWeight" class="funnel-label">10.0kg</span>
+          </div>
+          <div class="funnel-stage trim">
+            <div id="funnelTrimBar" class="funnel-bar" style="width: 88%">손질 후 (EP) 88.0%</div>
+            <span id="funnelTrimWeight" class="funnel-label">8.8kg</span>
+          </div>
+          <div class="funnel-stage cook">
+            <div id="funnelCookBar" class="funnel-bar" style="width: 88%">가공 후 최종 88.0%</div>
+            <span id="funnelCookWeight" class="funnel-label">8.8kg</span>
+          </div>
+        </div>
+
+        <!-- Core figures card -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px;">
+          <div class="card" style="padding: 12px 16px;">
+            <div class="label" style="font-size: 10px;">원가 배율 (Cost Factor)</div>
+            <div id="outCostFactor" class="value" style="font-size: 22px; color: var(--accent-color);">1.14 배</div>
+            <div class="sub">매입가 곱셈 인수</div>
+          </div>
+          <div class="card" style="padding: 12px 16px;">
+            <div class="label" style="font-size: 10px;">실질 원가 (EP Cost)</div>
+            <div id="outEpCost" class="value" style="font-size: 22px;">17,994 원</div>
+            <div class="sub">로스/경비 포함 kg당</div>
+          </div>
+        </div>
+
+        <!-- Selling price suggestion -->
+        <div class="card" style="margin-top: 16px; border-color: var(--accent-color); background: rgba(245, 158, 11, 0.03);">
+          <div class="label">권장 소비자 판매가격 (Target Price)</div>
+          <div id="outTargetPrice" class="value" style="color: var(--accent-color); font-size: 34px;">2,642 원 <span style="font-size: 14px; font-weight: normal; color: var(--text-secondary);">/ 100g</span></div>
+          <div class="sub">목표 마진 30.0% 충족 기준 단가</div>
+        </div>
+
+        <!-- 🧪 양념육 부스터 효과 리포트 -->
+        <div id="marinatedResultCard" class="card" style="display: none; margin-top: 16px; border-color: var(--accent-neon); background: rgba(16, 185, 129, 0.03);">
+          <div class="label" style="color: var(--accent-neon); font-weight: 700;">🧪 양념육 마진 부스터 리포트 (중량 연장)</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px;">
+            <div>
+              <span style="font-size: 11px; color: var(--text-secondary);">양념 완제품 실원가</span>
+              <div id="marinatedCostKg" style="font-size: 18px; font-weight: 700; color: var(--text-primary);">12,500원/kg</div>
+              <div id="marinatedCostDiff" style="font-size: 11px; color: var(--accent-neon);">-5,494원/kg 절감</div>
+            </div>
+            <div>
+              <span style="font-size: 11px; color: var(--text-secondary);">양념 완제품 마진율</span>
+              <div id="marinatedMarginRate" style="font-size: 18px; font-weight: 700; color: var(--accent-neon);">36.8%</div>
+              <div style="font-size: 11px; color: var(--text-secondary);">100g당 판매가 기준</div>
+            </div>
+          </div>
+          <div style="font-size: 12px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.05); color: var(--text-primary); display: flex; justify-content: space-between;">
+            <span>원육 대비 추가 마진 창출액:</span>
+            <span id="marinatedExtraProfit" style="font-weight: 700; color: var(--accent-neon);">+2,120원/kg</span>
+          </div>
+        </div>
+
+        <!-- Portion matrices -->
+        <h4 style="font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; margin-top: 18px;">✂️ 판매 단위별 원가·권장가 매트릭스</h4>
+        <table>
+          <thead>
+            <tr>
+              <th>제공 규격</th>
+              <th>순수 고기원가</th>
+              <th>포장재 포함 원가</th>
+              <th>권장 판매가</th>
+              <th>팩당 순마진</th>
+            </tr>
+          </thead>
+          <tbody id="portionMatrixBody"></tbody>
+        </table>
+
+        <!-- struggles premium card -->
+        <div style="margin-top: 20px;">
+          <div class="warning-report">
+            <div class="warning-report-header">⚠️ 고기 사장님 실전 손실(애환) 분석 리포트</div>
+            <div class="slider-header" style="margin-top: 10px;">
+              <span>작업자 숙련도 설정</span>
+            </div>
+            <div style="display:flex; gap:16px; font-size: 12px; margin-bottom: 12px;">
+              <label><input type="radio" name="laborSkill" value="expert" checked onchange="calculateSimulator()"> 사장의 정교한 칼질 (100% 수율)</label>
+              <label><input type="radio" name="laborSkill" value="medium" onchange="calculateSimulator()"> 일반 직원의 손길 (-5% 감량)</label>
+              <label><input type="radio" name="laborSkill" value="rookie" onchange="calculateSimulator()"> 초보 알바의 난도질 (-12% 감량)</label>
+            </div>
+            <div class="slider-header">
+              <span>재고 회기 흐름 (신선도 하락 감모율)</span>
+            </div>
+            <div class="slider-container" style="margin-bottom: 10px;">
+              <div class="slider-header">
+                <span>정상가 판매 비중: <span id="flowNormalDisplay" class="val-display">85</span>% | 할인/양념 전환: <span id="flowDiscountDisplay" class="val-display">10</span>% | 폐기: <span id="flowWasteDisplay" class="val-display">5</span>%</span>
+              </div>
+              <input type="range" id="flowNormal" min="50" max="100" value="85" oninput="adjustFlowNormal()">
+            </div>
+            <div class="warning-row">
+              <span>알바 칼질 손실 고기 (월 300kg 가공 기준):</span>
+              <span id="warnLaborWeight">- kg</span>
+            </div>
+            <div class="warning-row">
+              <span>알바 숙련도 미달 월간 누수액:</span>
+              <span id="warnLaborCost">0원</span>
+            </div>
+            <div class="warning-row" style="border-top: 1px dashed rgba(239, 68, 68, 0.4); padding-top: 6px; margin-top: 6px;">
+              <span>재고 갈변/폐기 반영 실질 원가율 상승:</span>
+              <span id="warnCostRate">0%</span>
+            </div>
+            <div class="warning-row">
+              <span>폐기/할인 누적으로 인한 월 예상 유실액:</span>
+              <span id="warnTotalLoss">0원</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: 지육 가격 배분 -->
+  <div id="sub-tab-analysis-carcass" class="sub-section" style="display: none;">
+    <div class="grid2">
+      <!-- Config -->
+      <div class="panel">
+        <h3>💸 지육 매입 및 부위별 가격 조정</h3>
+        
+        <div class="input-row">
+          <div class="input-group">
+            <label>지육 품종 선택</label>
+            <select id="carcassPreset" onchange="loadCarcassPreset()">
+              <option value="pork">한돈 지육 (도체 85kg 표준)</option>
+              <option value="hanwoo">한우 지육 (도체 400kg 표준)</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label>지육 총 중량 (kg)</label>
+            <input type="number" id="carcassWeight" value="85" oninput="calculateCarcass()">
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="input-group">
+            <label>지육 매입 단가 (원/kg)</label>
+            <input type="number" id="carcassApPrice" value="5500" oninput="calculateCarcass()">
+          </div>
+          <div class="input-group">
+            <label>목표 마진율 (%)</label>
+            <input type="number" id="carcassMargin" value="30" oninput="calculateCarcass()">
+          </div>
+        </div>
+
+        <p style="font-size:12px; color: var(--text-secondary); margin-bottom: 16px;">
+          💡 각 부위의 수율 중량은 국립축산과학원의 도체 수율 연구 데이터를 기준으로 자동 산출됩니다.
+        </p>
+
+        <table style="margin-top: 12px;">
+          <thead>
+            <tr>
+              <th>부위명</th>
+              <th>수율 (%)</th>
+              <th>중량 (kg)</th>
+              <th>정상가 (100g)</th>
+              <th>조정가 (100g 입력)</th>
+              <th>부위 예상매출</th>
+            </tr>
+          </thead>
+          <tbody id="carcassTableBody"></tbody>
+        </table>
+
+        <div style="margin-top: 16px; display:flex; gap: 8px;">
+          <button onclick="autoRebalanceCarcass()">⚖️ 비선호 부위로 차액 자동 배분</button>
+          <button class="btn-secondary" onclick="resetCarcassPricing()">🔄 기본 균등분배 초기화</button>
+        </div>
+      </div>
+
+      <!-- Output summary -->
+      <div class="panel" style="display:flex; flex-direction:column; gap:16px;">
+        <h3>📊 지육 마케팅 정산 리포트</h3>
+
+        <div class="card" style="border-color: var(--border-color);">
+          <div class="label">지육 총 매입금액 (AP Cost)</div>
+          <div id="carcassTotalBuy" class="value">467,500 원</div>
+          <div class="sub">원물 매입 가격</div>
+        </div>
+
+        <div class="card" style="border-color: var(--border-color);">
+          <div class="label">목표 총 매출액 (Target Revenue)</div>
+          <div id="carcassTargetRev" class="value">667,857 원</div>
+          <div class="sub">설정 마진율 30%를 얻기 위한 필수 매출</div>
+        </div>
+
+        <div class="card" style="border-color: var(--border-color);">
+          <div class="label">조정 후 예상 매출액 (Estimated Revenue)</div>
+          <div id="carcassEstRev" class="value">667,857 원</div>
+          <div class="sub">부위별 단가 적용 시 총 합계 매출</div>
+        </div>
+
+        <!-- Difference indicator -->
+        <div id="carcassDiffCard" class="card" style="border-color: var(--success); background: rgba(16, 185, 129, 0.05);">
+          <div class="label">목표 매출 대비 차액 (Deficit)</div>
+          <div id="carcassDiffVal" class="value safe">0 원</div>
+          <div id="carcassDiffSub" class="sub">완벽한 마진 밸런스 상태입니다.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <!-- SECTION 5: 법적 서류 및 이력제 관리 -->
+  <div id="tab-compliance" class="section active">
+    <div class="grid2">
+      <!-- 1. Daily Hygiene Checklist Form -->
+      <div class="panel">
+        <h3>📋 일일 위생·안전 법적 리스크 점검표</h3>
+        <p style="font-size:12px; color:var(--text-secondary); margin-bottom: 12px;">
+          축산물 위생관리법 기준에 따라 매일 점검하고 기록해야 하는 법적 의무 항목입니다.
+        </p>
+        <div class="input-row" style="margin-bottom:12px;">
+          <div class="input-group" style="flex:1;">
+            <label>점검 일자</label>
+            <input type="date" id="dailyAuditDate">
+          </div>
+          <div class="input-group" style="flex:1;">
+            <label>점검 책임자</label>
+            <input type="text" id="dailyAuditChecker" placeholder="예: 홍길동 점장">
+          </div>
+        </div>
+        <div class="input-row" style="margin-bottom:16px;">
+          <div class="input-group" style="flex:1;">
+            <label>쇼케이스 냉장 온도 (°C)</label>
+            <input type="number" step="0.1" id="dailyAuditTempChilled" placeholder="기준: 10°C 이하 (추천: 0~5°C)">
+          </div>
+          <div class="input-group" style="flex:1;">
+            <label>쇼케이스 냉동 온도 (°C)</label>
+            <input type="number" step="0.1" id="dailyAuditTempFrozen" placeholder="기준: -18°C 이하 (추천: -20~-18°C)">
+          </div>
+        </div>
+
+        <div class="checklist" style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px; background:rgba(255,255,255,0.02); padding:16px; border-radius:8px; border:1px solid rgba(255,255,255,0.05);">
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="chkDaily1"> 1. 개인 위생 (종업원 전용 위생복/위생모 착용 및 보건증 유효성 확인)
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="chkDaily2"> 2. 교차오염 방지 (육류 종류별/용도별 도마 및 칼 분리 사용 및 살균 상태)
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="chkDaily3"> 3. 보관 온도 유지 (냉장실 10°C 이하, 냉동실 -18°C 이하 온도 유지 점검)
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="chkDaily4"> 4. 법적 서류 점검 (당일 입고육 도축검사증명서 및 등급판정확인서 존재 확인)
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="chkDaily5"> 5. 표시 및 일치 (판매대 및 포장 라벨의 이력번호 표시 상태 일치 여부 확인)
+          </label>
+        </div>
+
+        <button onclick="addDailyAuditLog()" style="width:100%;">💾 오늘의 위생 점검 기록 저장</button>
+      </div>
+
+      <!-- 2. Compliance Checklist Panel -->
+      <div class="panel">
+        <h3>🛡️ 식육판매업 법적 필수 의무사항 점검</h3>
+        <p style="font-size:12px; color:var(--text-secondary); margin-bottom: 12px;">
+          축산물 위생관리법에 따른 법적 필수 구비 서류 및 의무 이행 현황입니다.
+        </p>
+        <div style="display:flex; align-items:center; gap:20px; background:rgba(255,255,255,0.02); padding:16px; border-radius:8px; margin-bottom:16px; border:1px solid rgba(255,255,255,0.05);">
+          <div style="position:relative; width:80px; height:80px; display:flex; align-items:center; justify-content:center;">
+            <svg width="80" height="80" viewBox="0 0 36 36" style="transform: rotate(-90deg); display: block; margin: 0 auto;">
+              <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3" />
+              <path id="complianceProgressCircle" class="circle" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="var(--accent-neon)" stroke-width="3" stroke-dasharray="0, 100" style="transition: stroke-dasharray 0.35s; transform-origin: 50% 50%;" />
+            </svg>
+            <div id="compliancePercentText" style="position:absolute; font-size:16px; font-weight:700; color:var(--accent-neon);">0%</div>
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:14px;" id="complianceStatusTitle">주의: 서류 미비 상태</div>
+            <div style="font-size:11px; color:var(--text-secondary); margin-top:4px;" id="complianceStatusDesc">필수 의무사항 6개 중 0개 완료</div>
+          </div>
+        </div>
+        <div class="checklist" style="display:flex; flex-direction:column; gap:10px;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="chkDoc1" onchange="updateComplianceProgress()"> 도축검사증명서(국산) 또는 수입신고필증(수입산) 보관 (1년 의무)
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="chkDoc2" onchange="updateComplianceProgress()"> 등급판정확인서(국산) 또는 검역증명서(수입산) 보관 (1년 의무)
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="chkDoc3" onchange="updateComplianceProgress()"> 매입 거래명세서 / 이력번호 기록 관리 (국산:축산물이력제 / 수입산:미트와치 - 2년 의무)
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="chkDoc4" onchange="updateComplianceProgress()"> 종업원 자체 위생교육 대장 (매월 1시간 실시, 1년 보관)
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="chkDoc5" onchange="updateComplianceProgress()"> 매장 내 영업신고증 및 원본 위생교육 수료증 게시
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="chkDoc6" onchange="updateComplianceProgress()"> 지하수 수질검사성적서 구비 (지하수 사용 매장 해당)
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 일일 위생 점검 이력 로그 테이블 -->
+    <div class="panel" style="margin-top:16px;">
+      <h3>📋 일일 위생·안전 점검 이력 로그</h3>
+      <div class="history-table">
+        <table>
+          <thead>
+            <tr>
+              <th>점검일자</th>
+              <th>점검자</th>
+              <th>쇼케이스 온도</th>
+              <th>위생 점검</th>
+              <th>미흡 사유</th>
+              <th>점검 결과</th>
+              <th>관리</th>
+            </tr>
+          </thead>
+          <tbody id="dailyAuditHistoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-top:16px;">
+      <!-- 4. Box Label & Traceability Database Panel -->
+      <div class="panel">
+        <h3>📸 박스 라벨 및 이력번호 관리</h3>
+        <p style="font-size:12px; color:var(--text-secondary); margin-bottom: 16px;">
+          매입 지육 또는 박스 원육의 라벨 사진을 이력번호와 매칭해 등록하면 언제든 검색하여 증명서 발급에 대응할 수 있습니다. (IndexedDB 저장)
+        </p>
+
+        <div class="input-row" style="margin-bottom:10px;">
+          <div class="input-group" style="flex: 1;">
+            <label>입고 일자</label>
+            <input type="date" id="labelDate">
+          </div>
+          <div class="input-group" style="flex: 2;">
+            <label>품목명</label>
+            <input type="text" id="labelName" placeholder="예: 수입 갈비살 (박스)">
+          </div>
+        </div>
+        <div class="input-row" style="margin-bottom:10px;">
+          <div class="input-group" style="flex: 1;">
+            <label>이력번호 (12자리)</label>
+            <input type="text" id="labelTraceNo" placeholder="예: 002103401234">
+          </div>
+          <div class="input-group" style="flex: 1;">
+            <label>원산지 / 브랜드</label>
+            <input type="text" id="labelOrigin" placeholder="예: 미국산 / IBP">
+          </div>
+        </div>
+        <div class="input-group" style="margin-bottom:16px;">
+          <label>박스 라벨 사진 (바코드·이력선명히)</label>
+          <input type="file" id="labelImage" accept="image/*" onchange="previewLabelImage(this)">
+          <div id="imagePreviewContainer" style="display:none; margin-top:10px; text-align:center;">
+            <img id="imagePreview" style="max-height:150px; border-radius:6px; border:1px solid rgba(255,255,255,0.1);">
+          </div>
+        </div>
+        <button onclick="addBoxLabel()" style="width:100%;">📸 라벨 정보 등록</button>
+      </div>
+
+      <!-- 5. Self Hygiene Log Panel -->
+      <div class="panel">
+        <h3>✍️ 자체 위생교육 대장 작성기</h3>
+        <p style="font-size:12px; color:var(--text-secondary); margin-bottom: 12px;">
+          매월 1회, 1시간 실시해야 하는 법적 필수 위생교육을 기록하고 증빙을 인쇄할 수 있습니다.
+        </p>
+        <div class="input-row" style="margin-bottom:10px;">
+          <div class="input-group">
+            <label>교육 일시</label>
+            <input type="date" id="hygieneDate">
+          </div>
+          <div class="input-group">
+            <label>교육 책임자</label>
+            <input type="text" id="hygieneTrainer" placeholder="예: 홍길동 대표">
+          </div>
+          <div class="input-group">
+            <label>참석자 명단</label>
+            <input type="text" id="hygieneTrainee" placeholder="예: 김철수, 이영희">
+          </div>
+        </div>
+        <div class="input-group" style="margin-bottom:10px;">
+          <label>교육 주제</label>
+          <select id="hygieneTopic" style="width:100%;">
+            <option value="교차오염 방지 및 도마/칼 소독 요령">교차오염 방지 및 도마/칼 소독 요령</option>
+            <option value="식육의 온도 관리 및 냉장고 청결 유지">식육의 온도 관리 및 냉장고 청결 유지</option>
+            <option value="개인 위생(보건증 관리, 전용 위생복 착용)">개인 위생(보건증 관리, 전용 위생복 착용)</option>
+            <option value="축산물 이력제 번호 표시 및 거래 내역 보관">축산물 이력제 번호 표시 및 거래 내역 보관</option>
+            <option value="기타 위생 점검 및 살균 세척 요령">기타 위생 점검 및 살균 세척 요령</option>
+          </select>
+        </div>
+        <div class="input-group" style="margin-bottom:10px;">
+          <label>교육 내용 요약</label>
+          <textarea id="hygieneContent" rows="3" placeholder="예: 작업 전 개인 위생모 착용 상태 점검. 칼, 도마는 육류별로 구분 사용하여 교차 오염을 방지할 것. 사용 후 락스 희석액으로 매일 소독 작업 실시함." style="width:100%; font-family:inherit; padding:8px; border-radius:6px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:var(--text-primary); resize:vertical;"></textarea>
+        </div>
+        <button onclick="addHygieneLog()" style="width:100%;">➕ 위생교육 대장 등록</button>
+      </div>
+    </div>
+
+    <!-- 6. 목록 테이블들 -->
+    <div class="grid2" style="margin-top:16px;">
+      <!-- 등록된 라벨 리스트 -->
+      <div class="panel">
+        <h3>📂 등록된 라벨 사진 DB</h3>
+        <div class="history-table">
+          <table>
+            <thead>
+              <tr>
+                <th>입고일자</th>
+                <th>품목명</th>
+                <th>이력번호</th>
+                <th>라벨</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="labelListBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 위생교육 기록 리스트 -->
+      <div class="panel">
+        <h3>📂 위생교육 대장 목록</h3>
+        <div class="history-table">
+          <table>
+            <thead>
+              <tr>
+                <th>교육일자</th>
+                <th>교육 책임자</th>
+                <th>교육 주제</th>
+                <th>참석 인원</th>
+                <th>대장 출력</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="hygieneListBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="lightbox-modal" onclick="closeLightbox()" style="display: none; position: fixed; z-index: 10000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.9); align-items: center; justify-content: center;">
+    <span class="lightbox-close" style="position: absolute; top: 20px; right: 30px; color: #fff; font-size: 40px; font-weight: bold; cursor: pointer; user-select: none;">&times;</span>
+    <img class="lightbox-content" id="lightboxImg" style="max-width: 90%; max-height: 90%; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+  </div>
+
+  <!-- SECTION 4: 설정 -->
+  <div id="tab-settings" class="section">
+    <div class="grid2">
+      <div class="panel">
+        <h3>🔑 공공데이터포털 API 설정</h3>
+        <div class="input-row" style="margin-bottom: 0;">
+          <label class="inline-label">Service Key</label>
+          <input type="text" id="setApiKey" placeholder="data.go.kr에서 발급받은 축산유통정보 API 키" onchange="saveSettings()">
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>📤 데이터 백업 및 데이터 관리</h3>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button onclick="exportCSV()">📁 CSV 이력 내보내기</button>
+          <button class="btn-danger btn-sm" onclick="resetAllHistory()">이력 초기화</button>
+          <button class="btn-danger btn-sm" onclick="resetAllSettings()">설정 초기화</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// API & Standard parameters
+const DEFAULT_SETTINGS = {
+  dressingRate: 100,
+  logisticsRate: 5.5,
+  // Pork processing defaults
+  costDejointPork: 1200,
+  costSlicePork: 500,
+  costPackPork: 400,
+  costLaborPork: 1200,
+  costOverheadPork: 700,
+  // Beef processing defaults
+  costDejointBeef: 2000,
+  costSliceBeef: 800,
+  costPackBeef: 600,
+  costLaborBeef: 2000,
+  costOverheadBeef: 1000,
+  apiKey: '',
+  products: [
+    {name: '껍데기 (150g)', weight: 150, cost: 645, costEvent: 6900, rawCostPerKg: 4300, lossRate: 0},
+    {name: '돼지꼬리 (150g)', weight: 150, cost: 555, costEvent: 7900, rawCostPerKg: 3700, lossRate: 0},
+    {name: '꼬들살 (150g)', weight: 150, cost: 2045, costEvent: 8900, rawCostPerKg: 12000, lossRate: 12},
+    {name: '흰살 (150g)', weight: 150, cost: 2045, costEvent: 8900, rawCostPerKg: 12000, lossRate: 12},
+    {name: '모서리껍데기 (150g)', weight: 150, cost: 3500, costEvent: 9900, rawCostPerKg: 21000, lossRate: 10},
+    {name: '갈매기살 (150g)', weight: 150, cost: 2000, costEvent: 9900, rawCostPerKg: 12000, lossRate: 10},
+    {name: '복고삼겹살 (150g)', weight: 150, cost: 1620, costEvent: 7900, rawCostPerKg: 10800, lossRate: 0},
+    {name: '이베리코목살 (150g)', weight: 150, cost: 2750, costEvent: 9900, rawCostPerKg: 16500, lossRate: 10},
+    {name: '이베리코항정살 (150g)', weight: 150, cost: 2642, costEvent: 9900, rawCostPerKg: 15500, lossRate: 12},
+    {name: '이베리코갈비살 (150g)', weight: 150, cost: 3056, costEvent: 9900, rawCostPerKg: 16300, lossRate: 20},
+    {name: '소갈비살 (180g)', weight: 180, cost: 3400, costEvent: 11900, rawCostPerKg: 17000, lossRate: 10},
+    {name: '차돌박이 (180g)', weight: 180, cost: 3060, costEvent: 17000, rawCostPerKg: 17000, lossRate: 0},
+    {name: '세트 1 (마약껍데기+생갈매기+꼬들+흰살)', weight: 520, cost: 4585, costEvent: 24000, rawCostPerKg: 0, lossRate: 0},
+    {name: '세트 2 (마약껍데기+생갈매기+꼬들+흰살+모서리)', weight: 650, cost: 10150, costEvent: 42000, rawCostPerKg: 0, lossRate: 0},
+    {name: '세트 3 (목살+항정살+갈비살)', weight: 390, cost: 9492, costEvent: 35000, rawCostPerKg: 0, lossRate: 0}
+  ]
+};
+
+// Global states
+let settings = {};
+let history = [];
+let weeklyCosts = {};
+let trendChart, gapChart;
+let isPremium = true;
+
+// Expert Presets DB
+const SIM_PRESETS = {
+  pork_belly_basic: {
+    trimLoss: 10,
+    cookLoss: 0,
+    apCost: 16500,
+    processCost: 1000,
+    packCost: 400,
+    byproducts: { name: '비계', weight: 0.8, price: 300 }
+  },
+  pork_belly_deep: {
+    trimLoss: 18,
+    cookLoss: 0,
+    apCost: 16500,
+    processCost: 1200,
+    packCost: 450,
+    byproducts: { name: '자투리육', weight: 1.2, price: 5000 }
+  },
+  pork_collar: {
+    trimLoss: 6.5,
+    cookLoss: 0,
+    apCost: 15800,
+    processCost: 900,
+    packCost: 400,
+    byproducts: { name: '지방', weight: 0.5, price: 200 }
+  },
+  beef_ribeye: {
+    trimLoss: 22,
+    cookLoss: 0,
+    apCost: 52000,
+    processCost: 2000,
+    packCost: 600,
+    byproducts: { name: '스지/잡육', weight: 1.8, price: 8000 }
+  },
+  beef_rib: {
+    trimLoss: 38,
+    cookLoss: 0,
+    apCost: 28000,
+    processCost: 3000,
+    packCost: 800,
+    byproducts: { name: '갈비잡뼈', weight: 3.5, price: 2500 }
+  },
+
+  us_ribeye: {
+    trimLoss: 20,
+    cookLoss: 0,
+    apCost: 22000,
+    processCost: 1500,
+    packCost: 500,
+    byproducts: { name: '지방 및 정선육', weight: 1.6, price: 300 }
+  },
+  us_tenderloin: {
+    trimLoss: 38,
+    cookLoss: 0,
+    apCost: 32000,
+    processCost: 1800,
+    packCost: 600,
+    byproducts: { name: '안심 머리/체인육', weight: 2.2, price: 6000 }
+  },
+  us_chuckeyeroll: {
+    trimLoss: 12,
+    cookLoss: 0,
+    apCost: 13000,
+    processCost: 1200,
+    packCost: 500,
+    byproducts: { name: '지방/잡육', weight: 1.0, price: 2000 }
+  },
+  us_ribfinger: {
+    trimLoss: 15,
+    cookLoss: 0,
+    apCost: 18000,
+    processCost: 1500,
+    packCost: 500,
+    byproducts: { name: '근막/지방', weight: 1.2, price: 200 }
+  },
+  us_brisket: {
+    trimLoss: 25,
+    cookLoss: 0,
+    apCost: 11000,
+    processCost: 1000,
+    packCost: 400,
+    byproducts: { name: '지방', weight: 2.5, price: 100 }
+  },
+  us_topblade: {
+    trimLoss: 8,
+    cookLoss: 0,
+    apCost: 16000,
+    processCost: 1200,
+    packCost: 500,
+    byproducts: { name: '근막', weight: 0.6, price: 100 }
+  },
+  us_shortplate: {
+    trimLoss: 10,
+    cookLoss: 0,
+    apCost: 10000,
+    processCost: 800,
+    packCost: 400,
+    byproducts: { name: '지방', weight: 0.8, price: 100 }
+  },
+  import_pork_belly: {
+    trimLoss: 6,
+    cookLoss: 0,
+    apCost: 9000,
+    processCost: 800,
+    packCost: 400,
+    byproducts: { name: '비계', weight: 0.4, price: 100 }
+  },
+  import_pork_collar: {
+    trimLoss: 5,
+    cookLoss: 0,
+    apCost: 8500,
+    processCost: 800,
+    packCost: 400,
+    byproducts: { name: '지방', weight: 0.3, price: 100 }
+  }
+};
+
+const CARCASS_PRESETS = {
+  pork: {
+    weight: 85,
+    apPrice: 5800,
+    margin: 30,
+    cuts: [
+      { name: '삼겹살', yieldRate: 16.7, price: 0 },
+      { name: '목심', yieldRate: 5.9, price: 0 },
+      { name: '앞다리살', yieldRate: 12.7, price: 0 },
+      { name: '뒷다리살', yieldRate: 22.9, price: 0 },
+      { name: '등심', yieldRate: 9.8, price: 0 },
+      { name: '갈비', yieldRate: 3.9, price: 0 },
+      { name: '안심', yieldRate: 1.5, price: 0 },
+      { name: '로스(뼈/지방)', yieldRate: 26.6, price: 0, readonly: true }
+    ]
+  },
+  hanwoo: {
+    weight: 400,
+    apPrice: 19500,
+    margin: 30,
+    cuts: [
+      { name: '갈비', yieldRate: 13.5, price: 0 },
+      { name: '양지', yieldRate: 10.2, price: 0 },
+      { name: '등심', yieldRate: 8.7, price: 0 },
+      { name: '우둔', yieldRate: 6.1, price: 0 },
+      { name: '사태', yieldRate: 4.1, price: 0 },
+      { name: '채끝', yieldRate: 2.4, price: 0 },
+      { name: '안심', yieldRate: 1.9, price: 0 },
+      { name: '기타 정육', yieldRate: 21.5, price: 0 },
+      { name: '지육 로스', yieldRate: 31.6, price: 0, readonly: true }
+    ]
+  }
+};
+
+let currentCarcassCuts = [];
+
+// Initialize
+window.onload = function() {
+  loadAll();
+  // Set default dates
+  document.getElementById('inputDate').value = new Date().toISOString().slice(0, 10);
+  // Trigger initial calculations
+  loadSimPreset();
+  loadCarcassPreset();
+};
+
+// 🥩 수율·원가 시뮬레이터 로직
+function toggleSimWorkMode() {
+  const mode = document.querySelector('input[name="simWorkMode"]:checked').value;
+  const labelApCost = document.getElementById('labelApCost');
+  const labelApWeight = document.getElementById('labelApWeight');
+  const labelTrimLoss = document.getElementById('labelTrimLoss');
+  const simBoxWarning = document.getElementById('simBoxWarning');
+
+  if (mode === 'boxed') {
+    labelApCost.textContent = '박스 매입 단가 (원/kg)';
+    labelApWeight.textContent = '박스 총 중량 (kg)';
+    labelTrimLoss.textContent = '지방 정선 로스율 (비계/근막 제거)';
+    simBoxWarning.style.display = 'block';
+    updateBoxWarningMsg();
+  } else {
+    labelApCost.textContent = '지육 매입 단가 (원/kg)';
+    labelApWeight.textContent = '지육 총 중량 (kg)';
+    labelTrimLoss.textContent = '1차 발골 로스율 (뼈/지방 제거)';
+    simBoxWarning.style.display = 'none';
+  }
+  calculateSimulator();
+}
+
+function updateBoxWarningMsg() {
+  const presetKey = document.getElementById('simPreset').value;
+  const simBoxWarning = document.getElementById('simBoxWarning');
+  if (!simBoxWarning) return;
+
+  if (presetKey.includes('pork_belly')) {
+    simBoxWarning.innerHTML = `💡 <b>박스 삼겹살 지방정선 팁:</b> 농림축산식품부 품질 기준(지방 두께 1cm 이하 권장)에 따라 비계를 과도하게 잘라내면 로스율이 15%~25% 이상 치솟으며, 실원가는 kg당 수천 원 상승합니다.`;
+  } else if (presetKey.includes('beef') || presetKey.includes('us_')) {
+    simBoxWarning.innerHTML = `💡 <b>박스우 꽃등심/갈비 정선 팁:</b> 수입 박스육 및 Sub-primal 등심은 외부 겉지방(Fat Cap)과 스지, 인대 제거 시 로스율이 20%~38%에 달해 최종 Edible Portion(EP) 원가 비중이 매우 높아집니다.`;
+  } else {
+    simBoxWarning.innerHTML = `💡 <b>박스 부분육 정선 팁:</b> 뼈와 내장이 발라진 부분육을 구매하더라도 손님에게 나갈 때 비계/근막 정선으로 인한 로스가 10%~20% 발생하므로 실원가 교정이 필요합니다.`;
+  }
+}
+
+function loadSimPreset() {
+  const presetKey = document.getElementById('simPreset').value;
+  if (presetKey === 'custom') return;
+
+  const data = SIM_PRESETS[presetKey];
+  if (!data) return;
+
+  document.getElementById('simApCost').value = data.apCost;
+  document.getElementById('simTrimLoss').value = data.trimLoss;
+  document.getElementById('simCostProcess').value = data.processCost;
+  document.getElementById('simCostPack').value = data.packCost;
+
+  // Byproducts List setup
+  const byName = document.querySelector('.by-name');
+  const byWeight = document.querySelector('.by-weight');
+  const byPrice = document.querySelector('.by-price');
+  
+  if (data.byproducts) {
+    byName.value = data.byproducts.name;
+    byWeight.value = data.byproducts.weight;
+    byPrice.value = data.byproducts.price;
+  } else {
+    byName.value = '';
+    byWeight.value = 0;
+    byPrice.value = 0;
+  }
+
+  updateBoxWarningMsg();
+  calculateSimulator();
+}
+
+function toggleMarinatedSection() {
+  const checkbox = document.getElementById('useMarinated');
+  const inputsDiv = document.getElementById('marinatedInputs');
+  if (checkbox.checked) {
+    inputsDiv.style.display = 'flex';
+  } else {
+    inputsDiv.style.display = 'none';
+  }
+  calculateSimulator();
+}
+
+function calculateSimulator() {
+  const mode = document.querySelector('input[name="simWorkMode"]:checked').value;
+  const apCost = parseFloat(document.getElementById('simApCost').value) || 0;
+  const apWeight = parseFloat(document.getElementById('simApWeight').value) || 0;
+  
+  const trimLoss = parseFloat(document.getElementById('simTrimLoss').value) || 0;
+  
+  const costProcess = parseFloat(document.getElementById('simCostProcess').value) || 0;
+  const costPack = parseFloat(document.getElementById('simCostPack').value) || 0;
+  
+  const margin = parseFloat(document.getElementById('simMargin').value) || 0;
+
+  // Marinated Booster inputs
+  const useMarinated = document.getElementById('useMarinated').checked;
+  const sauceRatio = parseFloat(document.getElementById('sauceRatio').value) || 0;
+  const sauceCost = parseFloat(document.getElementById('sauceCost').value) || 0;
+  const vegRatio = parseFloat(document.getElementById('vegRatio').value) || 0;
+  const vegCost = parseFloat(document.getElementById('vegCost').value) || 0;
+  const marinatedRetailPrice = parseFloat(document.getElementById('marinatedRetailPrice').value) || 0;
+
+  // Sliders text displays
+  document.getElementById('simTrimLossDisplay').textContent = trimLoss.toFixed(1);
+  document.getElementById('simMarginDisplay').textContent = margin.toFixed(1);
+
+  // Byproduct calculations
+  let byproductCredit = 0;
+  const byNames = document.querySelectorAll('.by-name');
+  const byWeights = document.querySelectorAll('.by-weight');
+  const byPrices = document.querySelectorAll('.by-price');
+  for (let i = 0; i < byNames.length; i++) {
+    const w = parseFloat(byWeights[i].value) || 0;
+    const p = parseFloat(byPrices[i].value) || 0;
+    byproductCredit += (w * p);
+  }
+
+  // Yield weights
+  const trimYieldPercent = (100 - trimLoss) / 100;
+  const trimWeight = apWeight * trimYieldPercent;
+
+  let finalWeight = trimWeight;
+  let totalYieldPercent = trimYieldPercent;
+
+  if (useMarinated) {
+    const sauceWeight = trimWeight * (sauceRatio / 100);
+    const vegWeight = trimWeight * (vegRatio / 100);
+    finalWeight = trimWeight + sauceWeight + vegWeight;
+    totalYieldPercent = finalWeight / apWeight;
+  }
+
+  // Funnel bar update
+  const apBarLabel = (mode === 'boxed') ? '원물 박스 (AP) 100%' : '지육 원물 (AP) 100%';
+  document.getElementById('funnelApBar').textContent = apBarLabel;
+  document.getElementById('funnelApWeight').textContent = apWeight.toFixed(1) + 'kg';
+  
+  const trimBar = document.getElementById('funnelTrimBar');
+  trimBar.style.width = (trimYieldPercent * 100) + '%';
+  const trimLabel = (mode === 'boxed') ? `지방정선 완료 (EP) ${(trimYieldPercent * 100).toFixed(1)}%` : `1차 발골 완료 (EP) ${(trimYieldPercent * 100).toFixed(1)}%`;
+  trimBar.textContent = trimLabel;
+  document.getElementById('funnelTrimWeight').textContent = trimWeight.toFixed(1) + 'kg';
+
+  const cookBar = document.getElementById('funnelCookBar');
+  // If marinated extension is used, display the extended yield percent (can be > 100%)
+  const displayYield = totalYieldPercent * 100;
+  cookBar.style.width = Math.min(100, displayYield) + '%';
+  if (useMarinated) {
+    cookBar.textContent = `양념 완제품 ${displayYield.toFixed(1)}%`;
+  } else {
+    cookBar.textContent = `손질 완료 최종 ${displayYield.toFixed(1)}%`;
+  }
+  document.getElementById('funnelCookWeight').textContent = finalWeight.toFixed(1) + 'kg';
+
+  // Cost Factor (based on raw trimming)
+  const costFactor = trimYieldPercent > 0 ? (1 / trimYieldPercent) : 0;
+  document.getElementById('outCostFactor').textContent = costFactor.toFixed(2) + ' 배';
+
+  // Edible Portion (EP) Cost per kg of raw meat
+  let rawEpCostPerKg = 0;
+  if (trimWeight > 0) {
+    rawEpCostPerKg = ((apCost * apWeight) - byproductCredit) / trimWeight;
+  }
+  const epCostPerKg = rawEpCostPerKg + costProcess;
+
+  // Active Selling / Margin calculations (extended if marinated)
+  let activeUnitCost = epCostPerKg;
+  if (useMarinated) {
+    // total finished cost for mixture made from 1kg of meat:
+    const extFactor = 1 + (sauceRatio + vegRatio) / 100;
+    activeUnitCost = (epCostPerKg + (sauceRatio / 100) * sauceCost + (vegRatio / 100) * vegCost) / extFactor;
+  }
+
+  // Display cost
+  document.getElementById('outEpCost').textContent = Math.round(activeUnitCost).toLocaleString() + ' 원';
+
+  // Target Retail price per 100g
+  const targetPricePerKg = activeUnitCost / (1 - margin / 100);
+  const targetPricePer100g = targetPricePerKg / 10 + (costPack / 10);
+  document.getElementById('outTargetPrice').innerHTML = `${Math.round(targetPricePer100g).toLocaleString()} 원 <span style="font-size: 14px; font-weight: normal; color: var(--text-secondary);">/ 100g</span>`;
+
+  // Marinated Result Card Rendering
+  const marinatedResultCard = document.getElementById('marinatedResultCard');
+  if (useMarinated) {
+    marinatedResultCard.style.display = 'block';
+    const costDiff = epCostPerKg - activeUnitCost;
+    document.getElementById('marinatedCostKg').textContent = Math.round(activeUnitCost).toLocaleString() + '원/kg';
+    document.getElementById('marinatedCostDiff').textContent = '-' + Math.round(costDiff).toLocaleString() + '원/kg 절감';
+    
+    const retailKg = marinatedRetailPrice * 10;
+    const marginRate = retailKg > 0 ? ((retailKg - activeUnitCost) / retailKg * 100) : 0;
+    document.getElementById('marinatedMarginRate').textContent = marginRate.toFixed(1) + '%';
+    
+    // Mixture profit vs Raw meat profit
+    const extFactor = 1 + (sauceRatio + vegRatio) / 100;
+    const mixCostBasis = epCostPerKg + (sauceRatio / 100) * sauceCost + (vegRatio / 100) * vegCost;
+    const mixRevenueBasis = retailKg * extFactor;
+    const mixProfitBasis = mixRevenueBasis - mixCostBasis;
+    
+    const rawTargetPricePerKg = epCostPerKg / (1 - margin / 100);
+    const rawProfitBasis = rawTargetPricePerKg - epCostPerKg;
+    const extraProfit = mixProfitBasis - rawProfitBasis;
+    
+    document.getElementById('marinatedExtraProfit').textContent = '+' + Math.round(extraProfit).toLocaleString() + '원/kg';
+  } else {
+    marinatedResultCard.style.display = 'none';
+  }
+
+  // Portion matrix body render
+  const portions = [
+    { label: '1인분 (150g)', w: 0.15 },
+    { label: '1인분 (180g)', w: 0.18 },
+    { label: '1인분 (200g)', w: 0.20 },
+    { label: '정육 1팩 (300g)', w: 0.30 },
+    { label: '정육 1팩 (500g)', w: 0.50 }
+  ];
+
+  document.getElementById('portionMatrixBody').innerHTML = portions.map(port => {
+    const meatCost = activeUnitCost * port.w;
+    const totalCost = meatCost + costPack;
+    const targetPrice = totalCost / (1 - margin / 100);
+    const profit = targetPrice - totalCost;
+    return `<tr>
+      <td><b>${port.label}</b></td>
+      <td>${Math.round(meatCost).toLocaleString()}원</td>
+      <td>${Math.round(totalCost).toLocaleString()}원</td>
+      <td style="color:var(--accent-color); font-weight:700;">${Math.round(targetPrice).toLocaleString()}원</td>
+      <td class="safe">+${Math.round(profit).toLocaleString()}원</td>
+    </tr>`;
+  }).join('');
+
+  // Struggles Settings
+  calculateStruggles(apWeight, apCost, trimYieldPercent, activeUnitCost);
+}
+
+// Struggles calculator
+function calculateStruggles(apWeight, apCost, baseYield, epCostPerKg) {
+  // Worker Trimming Loss
+  const skill = document.querySelector('input[name="laborSkill"]:checked').value;
+  let skillPenalty = 0; // percentage deduction
+  if (skill === 'medium') skillPenalty = 5;
+  else if (skill === 'rookie') skillPenalty = 12;
+
+  // Normal / Markdown / Waste
+  const flowNormal = parseFloat(document.getElementById('flowNormal').value);
+  const flowWaste = 5; // Fixed 5% waste
+  const flowDiscount = 100 - flowNormal - flowWaste;
+
+  document.getElementById('flowNormalDisplay').textContent = flowNormal;
+  document.getElementById('flowDiscountDisplay').textContent = flowDiscount;
+  document.getElementById('flowWasteDisplay').textContent = flowWaste;
+
+  // 1. Worker loss calculation
+  // Monthly volume = 300kg processed
+  const monthlyVol = 300; 
+  const workerLostWeight = monthlyVol * (skillPenalty / 100);
+  const workerLostCost = workerLostWeight * apCost;
+
+  document.getElementById('warnLaborWeight').textContent = skillPenalty > 0 ? workerLostWeight.toFixed(1) + ' kg' : '0.0 kg';
+  document.getElementById('warnLaborCost').textContent = skillPenalty > 0 ? Math.round(workerLostCost).toLocaleString() + '원' : '0원';
+
+  // 2. Freshness inventory decay calculation
+  // Normal selling price = targetPricePerKg
+  // Discount price = 40% discount (e.g. value drops to 60%)
+  // Waste = 0
+  // Realized Price ratio = flowNormal/100 * 1 + flowDiscount/100 * 0.6 + flowWaste/100 * 0
+  const realizedPriceFactor = (flowNormal / 100) * 1.0 + (flowDiscount / 100) * 0.6 + (flowWaste / 100) * 0.0;
+  
+  // Realized Cost Ratio rises by 1 / realizedPriceFactor
+  const costRateInflation = ((1 / realizedPriceFactor) - 1) * 100;
+  document.getElementById('warnCostRate').textContent = `+${costRateInflation.toFixed(1)}%`;
+
+  // Monthly revenue loss based on 300kg output
+  const monthlyRevenueIfPerfect = monthlyVol * epCostPerKg;
+  const actualRevenueRealized = monthlyRevenueIfPerfect * realizedPriceFactor;
+  const monthlyRevenueLoss = monthlyRevenueIfPerfect - actualRevenueRealized;
+
+  document.getElementById('warnTotalLoss').textContent = Math.round(monthlyRevenueLoss).toLocaleString() + '원';
+}
+
+function adjustFlowNormal() {
+  const normal = parseInt(document.getElementById('flowNormal').value);
+  const waste = 5;
+  if (normal + waste > 100) {
+    document.getElementById('flowNormal').value = 95;
+  }
+  calculateSimulator();
+}
+
+// 💸 지육 가격 배분 시뮬레이터 로직
+function loadCarcassPreset() {
+  const presetKey = document.getElementById('carcassPreset').value;
+  const data = CARCASS_PRESETS[presetKey];
+  if (!data) return;
+
+  document.getElementById('carcassWeight').value = data.weight;
+  document.getElementById('carcassApPrice').value = data.apPrice;
+  document.getElementById('carcassMargin').value = data.margin;
+
+  // Deep clone cuts
+  currentCarcassCuts = data.cuts.map(c => ({ ...c }));
+
+  calculateCarcass();
+}
+
+function calculateCarcass() {
+  const carcassWeight = parseFloat(document.getElementById('carcassWeight').value) || 0;
+  const carcassApPrice = parseFloat(document.getElementById('carcassApPrice').value) || 0;
+  const margin = parseFloat(document.getElementById('carcassMargin').value) || 0;
+
+  const totalBuy = carcassWeight * carcassApPrice;
+  const targetRev = totalBuy / (1 - margin / 100);
+
+  document.getElementById('carcassTotalBuy').textContent = Math.round(totalBuy).toLocaleString() + ' 원';
+  document.getElementById('carcassTargetRev').textContent = Math.round(targetRev).toLocaleString() + ' 원';
+
+  // Calculate default recommended prices if they are 0
+  // Standard weighted distribution (using arbitrary premium factors for cuts)
+  const premiumFactors = {
+    // Pork (한돈 - 삼겹/목심 선호도 집중, 안심/등심/뒷다리 비선호 저가 반영)
+    '삼겹살': 2.4, '목심': 2.1, '앞다리살': 0.85, '뒷다리살': 0.45, '등심': 0.55, '갈비': 0.80, '안심': 0.60,
+    // Hanwoo (한우 - 구이용 프리미엄 안심/등심/채끝 초고가 반영, 양지/정육 저가 반영)
+    '안심': 3.2, '등심': 3.0, '채끝': 2.8, '갈비': 2.4, '양지': 1.6, '우둔': 1.1, '사태': 1.1, '기타 정육': 0.90
+  };
+
+  // We need to find base price B such that sum(weight_i * B * factor_i) = targetRev
+  let weightedSum = 0;
+  currentCarcassCuts.forEach(c => {
+    if (c.readonly) return;
+    const w = carcassWeight * (c.yieldRate / 100);
+    const factor = premiumFactors[c.name] || 1.0;
+    weightedSum += (w * factor);
+  });
+
+  const basePriceMultiplier = weightedSum > 0 ? (targetRev / weightedSum) : 0;
+
+  // Build Table
+  const tbody = document.getElementById('carcassTableBody');
+  tbody.innerHTML = currentCarcassCuts.map((c, i) => {
+    const w = carcassWeight * (c.yieldRate / 100);
+    
+    // Set recommended price if current price is 0 (first load or reset)
+    if (c.price === 0 && !c.readonly) {
+      const factor = premiumFactors[c.name] || 1.0;
+      c.price = Math.round((basePriceMultiplier * factor) / 10) * 10; // round to nearest 10 won
+    }
+
+    const price100g = c.price / 10;
+    const estRevenue = w * c.price;
+
+    if (c.readonly) {
+      return `<tr>
+        <td>${c.name}</td>
+        <td>${c.yieldRate}%</td>
+        <td>${w.toFixed(2)}kg</td>
+        <td>-</td>
+        <td><span style="color:var(--text-muted)">가치 없음</span></td>
+        <td>0원</td>
+      </tr>`;
+    }
+
+    return `<tr>
+      <td><b>${c.name}</b></td>
+      <td>${c.yieldRate}%</td>
+      <td>${w.toFixed(2)}kg</td>
+      <td>${Math.round(basePriceMultiplier * (premiumFactors[c.name] || 1.0) / 10 * 10 / 10).toLocaleString()}원</td>
+      <td><input type="number" value="${price100g}" style="max-width:80px; text-align:center;" oninput="updateCarcassCutPrice(${i}, this.value)"></td>
+      <td style="font-weight:600;">${Math.round(estRevenue).toLocaleString()}원</td>
+    </tr>`;
+  }).join('');
+
+  // Calculate actual estimated revenue
+  let estRevSum = 0;
+  currentCarcassCuts.forEach(c => {
+    if (c.readonly) return;
+    const w = carcassWeight * (c.yieldRate / 100);
+    estRevSum += (w * c.price);
+  });
+
+  document.getElementById('carcassEstRev').textContent = Math.round(estRevSum).toLocaleString() + ' 원';
+
+  const diff = estRevSum - targetRev;
+  const diffCard = document.getElementById('carcassDiffCard');
+  const diffVal = document.getElementById('carcassDiffVal');
+  const diffSub = document.getElementById('carcassDiffSub');
+
+  if (Math.abs(diff) < 2000) {
+    diffCard.style.background = 'rgba(16, 185, 129, 0.05)';
+    diffCard.style.borderColor = 'var(--success)';
+    diffVal.className = 'value safe';
+    diffVal.textContent = '0 원';
+    diffSub.textContent = '목표 매출 마진 방어 성공!';
+  } else if (diff > 0) {
+    diffCard.style.background = 'rgba(16, 185, 129, 0.08)';
+    diffCard.style.borderColor = 'var(--success)';
+    diffVal.className = 'value safe';
+    diffVal.textContent = '+' + Math.round(diff).toLocaleString() + ' 원';
+    diffSub.textContent = '목표 마진 이상의 초과 수익 상태입니다.';
+  } else {
+    diffCard.style.background = 'rgba(239, 68, 68, 0.08)';
+    diffCard.style.borderColor = 'var(--danger)';
+    diffVal.className = 'value danger';
+    diffVal.textContent = Math.round(diff).toLocaleString() + ' 원';
+    diffSub.textContent = '적자 경고! 비선호 부위 가격을 올리거나 자동 조정을 클릭하세요.';
+  }
+}
+
+function updateCarcassCutPrice(idx, val100g) {
+  const val = parseFloat(val100g) || 0;
+  currentCarcassCuts[idx].price = val * 10;
+  calculateCarcass();
+}
+
+function autoRebalanceCarcass() {
+  const carcassWeight = parseFloat(document.getElementById('carcassWeight').value) || 0;
+  const carcassApPrice = parseFloat(document.getElementById('carcassApPrice').value) || 0;
+  const margin = parseFloat(document.getElementById('carcassMargin').value) || 0;
+
+  const totalBuy = carcassWeight * carcassApPrice;
+  const targetRev = totalBuy / (1 - margin / 100);
+
+  // We want to find how much revenue we currently have from locked/user-adjusted cuts,
+  // and how much we STILL need to find from the non-premium/unpopular cuts (e.g. 앞다리살, 뒷다리살, 등심, 양지, 사태, 우둔).
+  // For this exercise, let's treat cuts that are priced differently than their default as "locked",
+  // OR simply re-balance all other cuts (excluding 삼겹살, 목심, 한우등심/안심/채끝) to cover the deficit.
+  
+  // Let's define the unpopular cuts that can absorb the price change:
+  const bufferCuts = ['앞다리살', '뒷다리살', '등심', '양지', '우둔', '사태', '기타 정육'];
+
+  // Current revenue of non-buffer cuts
+  let revenueNonBuffer = 0;
+  let bufferWeightSum = 0;
+  
+  // Standard market values for buffer cuts relative to each other (weighting factors)
+  const relativeFactors = {
+    '앞다리살': 1.1, '뒷다리살': 0.8, '등심': 0.9, '양지': 1.4, '우둔': 1.1, '사태': 1.1, '기타 정육': 1.0
+  };
+
+  currentCarcassCuts.forEach(c => {
+    if (c.readonly) return;
+    const w = carcassWeight * (c.yieldRate / 100);
+    if (!bufferCuts.includes(c.name)) {
+      revenueNonBuffer += (w * c.price);
+    }
+  });
+
+  const targetBufferRevenue = targetRev - revenueNonBuffer;
+
+  // Let's solve: Sum(w_i * B * factor_i) = targetBufferRevenue for buffer cuts
+  let bufferWeightedSum = 0;
+  currentCarcassCuts.forEach(c => {
+    if (bufferCuts.includes(c.name)) {
+      const w = carcassWeight * (c.yieldRate / 100);
+      const factor = relativeFactors[c.name] || 1.0;
+      bufferWeightedSum += (w * factor);
+    }
+  });
+
+  if (bufferWeightedSum > 0) {
+    const B = targetBufferRevenue / bufferWeightedSum;
+    currentCarcassCuts.forEach(c => {
+      if (bufferCuts.includes(c.name)) {
+        const factor = relativeFactors[c.name] || 1.0;
+        c.price = Math.round((B * factor) / 10) * 10;
+        if (c.price < 0) c.price = 0; // prevent negative prices
+      }
+    });
+  }
+
+  calculateCarcass();
+}
+
+function resetCarcassPricing() {
+  currentCarcassCuts.forEach(c => {
+    c.price = 0;
+  });
+  calculateCarcass();
+}
+
+// 📊 시세 모니터링 및 기존 오리 대시보드 스크립트 백업
+function loadSettings(){
+  const s = localStorage.getItem('duckSettings');
+  const saved = s ? JSON.parse(s) : null;
+  if(!saved || saved.version !== 10){
+    settings = {...DEFAULT_SETTINGS, products: DEFAULT_SETTINGS.products.map(p => ({...p})), version: 10};
+    if(saved){ settings.apiKey = saved.apiKey || '' }
+  } else {
+    settings = saved;
+  }
+  localStorage.setItem('duckSettings', JSON.stringify(settings));
+
+  if (document.getElementById('setApiKey')) {
+    document.getElementById('setApiKey').value = settings.apiKey || '';
+  }
+}
+
+function saveSettings(){
+  if (document.getElementById('setApiKey')) {
+    settings.apiKey = document.getElementById('setApiKey').value;
+  }
+
+  localStorage.setItem('duckSettings', JSON.stringify(settings));
+  loadSettings();
+  renderAll();
+}
+
+function getTotalProcessing(){
+  const species = document.getElementById('apiSpecies') ? document.getElementById('apiSpecies').value : 'pork';
+  if (species === 'pork') {
+    const costDejoint = settings.costDejointPork !== undefined ? settings.costDejointPork : 1200;
+    const costSlice = settings.costSlicePork !== undefined ? settings.costSlicePork : 500;
+    const costPack = settings.costPackPork !== undefined ? settings.costPackPork : 400;
+    const costLabor = settings.costLaborPork !== undefined ? settings.costLaborPork : 1200;
+    const costOverhead = settings.costOverheadPork !== undefined ? settings.costOverheadPork : 700;
+    return costDejoint + costSlice + costPack + costLabor + costOverhead;
+  } else {
+    const costDejoint = settings.costDejointBeef !== undefined ? settings.costDejointBeef : 2000;
+    const costSlice = settings.costSliceBeef !== undefined ? settings.costSliceBeef : 800;
+    const costPack = settings.costPackBeef !== undefined ? settings.costPackBeef : 600;
+    const costLabor = settings.costLaborBeef !== undefined ? settings.costLaborBeef : 2000;
+    const costOverhead = settings.costOverheadBeef !== undefined ? settings.costOverheadBeef : 1000;
+    return costDejoint + costSlice + costPack + costLabor + costOverhead;
+  }
+}
+function getBonelessPrice(rawPrice){
+  const species = document.getElementById('apiSpecies') ? document.getElementById('apiSpecies').value : 'pork';
+  let yieldRate = species === 'pork' ? 0.75 : 0.65;
+  return rawPrice / yieldRate;
+}
+function getEstimatedCost(rawPrice){
+  const species = document.getElementById('apiSpecies') ? document.getElementById('apiSpecies').value : 'pork';
+  // 지육 수율 (carcass to retail yield): 한돈 약 75%, 한우 약 65%
+  let yieldRate = species === 'pork' ? 0.75 : 0.65;
+  const base = (rawPrice / yieldRate) + getTotalProcessing();
+  return base * (1 + (settings.logisticsRate || 5.5) / 100);
+}
+function getProductCost(p){ return p.costEvent > 0 ? p.costEvent : p.cost; }
+function getRefKgCost(){
+  const species = document.getElementById('apiSpecies') ? document.getElementById('apiSpecies').value : 'pork';
+  let filtered = settings.products || [];
+  
+  if (species === 'pork') {
+    const porkProds = filtered.filter(p => p.name.includes('한돈') || p.name.includes('돼지') || p.name.includes('삼겹') || p.name.includes('목심') || p.name.includes('목살') || p.name.includes('앞다리') || p.name.includes('뒷다리'));
+    if (porkProds.length > 0) filtered = porkProds;
+  } else {
+    const beefProds = filtered.filter(p => p.name.includes('한우') || p.name.includes('소') || p.name.includes('등심') || p.name.includes('안심') || p.name.includes('갈비') || p.name.includes('양지'));
+    if (beefProds.length > 0) filtered = beefProds;
+  }
+
+  if (filtered.length === 0) return 0;
+  const kgs = filtered.map(p => getProductCost(p) / p.weight * 1000);
+  return kgs.reduce((a,b) => a+b, 0) / kgs.length;
+}
+
+function loadWeeklyCosts(){
+  const w = localStorage.getItem('duckWeeklyCosts');
+  weeklyCosts = w ? JSON.parse(w) : {};
+}
+function saveWeeklyCosts(){ localStorage.setItem('duckWeeklyCosts', JSON.stringify(weeklyCosts)); }
+function getWeekMonday(ds){
+  const d = new Date(ds+'T00:00:00');
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  return new Date(d.getFullYear(), d.getMonth(), diff).toISOString().slice(0, 10);
+}
+function getWeekLabel(ds){
+  const m = getWeekMonday(ds);
+  const s = new Date(m+'T00:00:00');
+  s.setDate(s.getDate() + 6);
+  return m.slice(5) + ' ~ ' + s.toISOString().slice(5, 10);
+}
+function getRefKgCostForDate(ds){
+  if(!ds) return getRefKgCost();
+  const m = getWeekMonday(ds);
+  if(weeklyCosts[m] !== undefined) return weeklyCosts[m];
+  return getRefKgCost();
+}
+function deleteWeeklyCost(k){
+  delete weeklyCosts[k];
+  saveWeeklyCosts();
+  renderAll();
+}
+
+function loadHistory(){
+  const h = localStorage.getItem('duckHistory');
+  history = h ? JSON.parse(h) : [];
+  history.sort((a,b) => a.date.localeCompare(b.date));
+}
+function saveHistory(){ localStorage.setItem('duckHistory', JSON.stringify(history)); }
+
+function addEntry(){
+  const d = document.getElementById('inputDate').value;
+  const p = parseInt(document.getElementById('inputPrice').value);
+  const sc = parseInt(document.getElementById('inputSupplyCost').value);
+  if(!d || !p){ alert('날짜와 산지가를 입력하세요'); return; }
+  
+  const species = document.getElementById('apiSpecies').value;
+  const existing = history.findIndex(h => h.date === d && (h.species || 'pork') === species);
+  const supplyCostVal = isNaN(sc) || sc <= 0 ? null : sc;
+  
+  if(existing >= 0) {
+    history[existing].price = p;
+    history[existing].supplyCost = supplyCostVal;
+  } else {
+    history.push({date:d, price:p, species:species, source:'manual', supplyCost: supplyCostVal});
+  }
+  
+  saveHistory();
+  document.getElementById('inputPrice').value = '';
+  document.getElementById('inputSupplyCost').value = '';
+  renderAll();
+}
+
+function updateDailySupplyCost(date, species, val) {
+  const parsed = parseInt(val);
+  const idx = history.findIndex(h => h.date === date && (h.species || 'pork') === species);
+  if (idx >= 0) {
+    history[idx].supplyCost = isNaN(parsed) || parsed <= 0 ? null : parsed;
+    saveHistory();
+    renderAll();
+  }
+}
+function deleteEntry(date){
+  const species = document.getElementById('apiSpecies').value;
+  history = history.filter(h => !(h.date === date && (h.species || 'pork') === species));
+  saveHistory();
+  renderAll();
+}
+
+async function fetchAPI(){
+  const species = document.getElementById('apiSpecies').value;
+  
+  document.getElementById('apiStatus').innerHTML = '<span class="api-status api-on"></span>시세 조회 중...';
+  
+  try {
+    const r = await fetch(`/api/price?species=${encodeURIComponent(species)}`);
+    if (!r.ok) throw new Error('API server returned error');
+    
+    const json = await r.json();
+    if (json.success && json.data) {
+      const d = json.data;
+      const priceVal = d.price;
+      const dateFormatted = d.date;
+      
+      document.getElementById('inputPrice').value = priceVal;
+      document.getElementById('inputDate').value = dateFormatted; // Set date automatically!
+      document.getElementById('apiStatus').innerHTML = `<span class="api-status api-on"></span>[${json.source === 'public_api' ? '공공 API' : '오프라인 데모'}] ${dateFormatted} 경락 시세: ${priceVal.toLocaleString()}원`;
+      
+      showToast(`${species === 'pork' ? '한돈' : '한우'} 시세 ${priceVal.toLocaleString()}원이 자동 기입되었습니다.`);
+    } else {
+      throw new Error('Invalid response payload');
+    }
+  } catch (e) {
+    console.error('Fetch price API error:', e);
+    document.getElementById('apiStatus').innerHTML = '<span class="api-status api-off"></span>시세 조회 실패 (네트워크/서버 확인 필요)';
+  }
+}
+
+// Automatically fetch latest pork/beef prices on app startup and save them
+async function autoFetchPrices() {
+  let changed = false;
+  
+  // 1. Auto-fetch Pork via API
+  try {
+    const resPork = await fetch('/api/price?species=pork');
+    if (resPork.ok) {
+      const jsonPork = await resPork.json();
+      if (jsonPork.success && jsonPork.data) {
+        const d = jsonPork.data;
+        const exist = history.findIndex(h => h.date === d.date && (h.species || 'pork') === 'pork');
+        if (exist === -1) {
+          history.push({ date: d.date, price: d.price, species: 'pork', source: 'api' });
+          changed = true;
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Pork API fetch failed, using client-side fallback:', err);
+  }
+  
+  // 2. Auto-fetch Beef via API
+  try {
+    const resBeef = await fetch('/api/price?species=beef');
+    if (resBeef.ok) {
+      const jsonBeef = await resBeef.json();
+      if (jsonBeef.success && jsonBeef.data) {
+        const d = jsonBeef.data;
+        const exist = history.findIndex(h => h.date === d.date && h.species === 'beef');
+        if (exist === -1) {
+          history.push({ date: d.date, price: d.price, species: 'beef', source: 'api' });
+          changed = true;
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Beef API fetch failed, using client-side fallback:', err);
+  }
+
+  // --- CLIENT-SIDE DEMO/FALLBACK GENERATOR ---
+  // If history is empty or lacks entries for pork/beef, we populate last 15 days of realistic daily prices
+  // so the charts and dashboard are instantly visible even in offline/local file testing!
+  const hasPork = history.some(h => (h.species || 'pork') === 'pork');
+  const hasBeef = history.some(h => h.species === 'beef');
+  
+  if (!hasPork || !hasBeef) {
+    const today = new Date();
+    for (let i = 15; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const dateStr = d.toISOString().slice(0, 10);
+      
+      // Skip weekends for realistic simulation
+      if (d.getDay() === 0 || d.getDay() === 6) continue;
+      
+      // 1. Generate Pork if missing
+      if (!hasPork) {
+        const exist = history.findIndex(h => h.date === dateStr && (h.species || 'pork') === 'pork');
+        if (exist === -1) {
+          const basePrice = 5400 + Math.round(Math.sin(i * 0.8) * 300 + (Math.random() - 0.5) * 100);
+          history.push({ date: dateStr, price: basePrice, species: 'pork', source: 'simulation' });
+          changed = true;
+        }
+      }
+      
+      // 2. Generate Beef if missing
+      if (!hasBeef) {
+        const exist = history.findIndex(h => h.date === dateStr && h.species === 'beef');
+        if (exist === -1) {
+          const basePrice = 17800 + Math.round(Math.cos(i * 0.8) * 800 + (Math.random() - 0.5) * 200);
+          history.push({ date: dateStr, price: basePrice, species: 'beef', source: 'simulation' });
+          changed = true;
+        }
+      }
+    }
+  }
+
+  if (changed) {
+    history.sort((a,b) => a.date.localeCompare(b.date));
+    saveHistory();
+    renderAll();
+  }
+}
+
+function renderDashboard(){
+  const species = document.getElementById('apiSpecies') ? document.getElementById('apiSpecies').value : 'pork';
+  const filtered = history.filter(h => (h.species || 'pork') === species);
+  const latest = filtered.length > 0 ? filtered[filtered.length - 1] : null;
+  
+  let rawPrice = latest ? latest.price : 0;
+  let estCost = rawPrice ? getEstimatedCost(rawPrice) : 0;
+  let supplyCost = latest ? (latest.supplyCost || 0) : 0;
+  
+  let gapVal = '-';
+  let cls = '';
+  let statusText = '미입력';
+  let gapDetail = '납품원가를 입력하세요';
+  
+  if (supplyCost > 0 && estCost > 0) {
+    const gap = estCost - supplyCost;
+    const rate = (gap / supplyCost * 100);
+    gapVal = rate.toFixed(1) + '%';
+    cls = Math.abs(rate) < 5 ? 'safe' : Math.abs(rate) < 10 ? 'warn' : 'danger';
+    statusText = Math.abs(rate) < 5 ? '안전' : Math.abs(rate) < 10 ? '주의' : '위험';
+    gapDetail = `<span class="tag tag-${cls}">${statusText}</span> 괴리금: ${Math.round(gap).toLocaleString()}원`;
+  }
+  
+  const refLabel = latest ? `납품원가 (${latest.date})` : '납품원가';
+  const refSub = latest && supplyCost > 0 ? '해당 일자 입력값' : '이력 목록에서 입력 대기 중';
+
+  document.getElementById('dashboard-cards').innerHTML = `
+    <div class="card"><div class="label">산지 도매가 (원물)</div><div class="value">${rawPrice ? rawPrice.toLocaleString() : '- '}원/kg</div><div class="sub">${latest ? latest.date : ''}</div></div>
+    <div class="card"><div class="label">순살 적정원가</div><div class="value">${estCost ? Math.round(estCost).toLocaleString() : '- '}원/kg</div><div class="sub">가공비 ${getTotalProcessing().toLocaleString()}원 포함</div></div>
+    <div class="card"><div class="label">${refLabel}</div><div class="value">${supplyCost ? Math.round(supplyCost).toLocaleString() + '원/kg' : '- '}</div><div class="sub">${refSub}</div></div>
+    <div class="card"><div class="label">괴리율</div><div class="value ${cls}">${gapVal}</div><div class="sub">${gapDetail}</div></div>`;
+}
+
+function renderHistory(){
+  const species = document.getElementById('apiSpecies') ? document.getElementById('apiSpecies').value : 'pork';
+  const filtered = history.filter(h => (h.species || 'pork') === species);
+  const sorted = [...filtered].sort((a,b) => b.date.localeCompare(a.date));
+  
+  document.getElementById('historyBody').innerHTML = sorted.map(h => {
+    const supplyCost = h.supplyCost || 0;
+    const bl = Math.round(getBonelessPrice(h.price));
+    const proc = getTotalProcessing();
+    const est = Math.round(getEstimatedCost(h.price));
+    
+    let gapStr = '-';
+    let rateStr = '-';
+    let cls = '';
+    
+    if (supplyCost > 0) {
+      const gap = est - supplyCost;
+      const rate = (gap / supplyCost * 100).toFixed(1);
+      gapStr = (gap > 0 ? '+' : '') + gap.toLocaleString() + '원';
+      rateStr = rate + '%';
+      cls = Math.abs(rate) < 5 ? 'safe' : Math.abs(rate) < 10 ? 'warn' : 'danger';
+    }
+    
+    const supplyInput = `<input type="number" value="${supplyCost || ''}" placeholder="원/kg 입력" class="table-input" style="width: 85px; text-align: right; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15); color: var(--text-primary); padding: 4px 6px; border-radius: 4px; font-family: inherit; font-size: 12px;" onchange="updateDailySupplyCost('${h.date}', '${h.species || 'pork'}', this.value)"> 원`;
+
+    return `<tr>
+      <td>${h.date}</td>
+      <td>${h.price.toLocaleString()}원</td>
+      <td>${bl.toLocaleString()}원</td>
+      <td>${proc.toLocaleString()}원</td>
+      <td><b>${est.toLocaleString()}원</b></td>
+      <td>${supplyInput}</td>
+      <td class="${cls}">${gapStr}</td>
+      <td><span class="tag tag-${cls}">${rateStr}</span></td>
+      <td><button class="btn-sm btn-danger" onclick="deleteEntry('${h.date}')">×</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderCharts(){
+  const species = document.getElementById('apiSpecies') ? document.getElementById('apiSpecies').value : 'pork';
+  const filtered = history.filter(h => (h.species || 'pork') === species);
+  const last30 = filtered.slice(-30);
+  const labels = last30.map(h => h.date.slice(5));
+  if(trendChart) trendChart.destroy();
+  if(gapChart) gapChart.destroy();
+  
+  const ctx1 = document.getElementById('trendChart').getContext('2d');
+  trendChart = new Chart(ctx1, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {label:'산지가', data:last30.map(h=>h.price), borderColor:'#3b82f6', tension:.3, pointRadius:3},
+        {label:'적정원가', data:last30.map(h=>Math.round(getEstimatedCost(h.price))), borderColor:'#f59e0b', borderWidth:3, tension:.3, pointRadius:3},
+        {label:'납품원가', data:last30.map(h=>h.supplyCost || null), borderColor:'#ef4444', borderDash:[6,3], pointRadius:2, spanGaps: true}
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#9ca3af' } } },
+      scales: { x: { ticks: { color: '#6b7280' } }, y: { ticks: { color: '#6b7280' } } }
+    }
+  });
+
+  const ctx2 = document.getElementById('gapChart').getContext('2d');
+  const gapData = last30.map(h => {
+    const sc = h.supplyCost || 0;
+    if (!sc) return null;
+    const g = getEstimatedCost(h.price) - sc;
+    return +(g/sc*100).toFixed(1);
+  });
+  gapChart = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{label:'괴리율(%)', data:gapData, backgroundColor:gapData.map(v=>v === null ? '#00000000' : Math.abs(v)<5?'#10b98188':Math.abs(v)<10?'#f59e0b88':'#ef444488')}]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#9ca3af' } } },
+      scales: { x: { ticks: { color: '#6b7280' } }, y: { ticks: { color: '#6b7280' } } }
+    }
+  });
+}
+
+// 📋 IndexedDB & Compliance JavaScript
+const ComplianceDB = {
+  dbName: 'ComplianceMeatDB',
+  dbVersion: 2,
+  db: null,
+
+  init() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(this.dbName, this.dbVersion);
+      request.onerror = (e) => {
+        console.error('IndexedDB open error:', e);
+        reject(e);
+      };
+      request.onsuccess = (e) => {
+        this.db = e.target.result;
+        resolve(this.db);
+      };
+      request.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('labels')) {
+          db.createObjectStore('labels', { keyPath: 'id', autoIncrement: true });
+        }
+        if (!db.objectStoreNames.contains('hygiene')) {
+          db.createObjectStore('hygiene', { keyPath: 'id', autoIncrement: true });
+        }
+        if (!db.objectStoreNames.contains('dailyAudits')) {
+          db.createObjectStore('dailyAudits', { keyPath: 'id', autoIncrement: true });
+        }
+        if (!db.objectStoreNames.contains('inventory')) {
+          db.createObjectStore('inventory', { keyPath: 'id', autoIncrement: true });
+        }
+      };
+    });
+  },
+
+  addLabel(label) {
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction(['labels'], 'readwrite');
+      const store = transaction.objectStore('labels');
+      const request = store.add(label);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = (e) => reject(e);
+    });
+  },
+
+  getAllLabels() {
+    return new Promise((resolve, reject) => {
+      if (!this.db) { resolve([]); return; }
+      const transaction = this.db.transaction(['labels'], 'readonly');
+      const store = transaction.objectStore('labels');
+      const request = store.getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = (e) => reject(e);
+    });
+  },
+
+  deleteLabel(id) {
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction(['labels'], 'readwrite');
+      const store = transaction.objectStore('labels');
+      const request = store.delete(id);
+      request.onsuccess = () => resolve();
+      request.onerror = (e) => reject(e);
+    });
+  },
+
+  addHygiene(log) {
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction(['hygiene'], 'readwrite');
+      const store = transaction.objectStore('hygiene');
+      const request = store.add(log);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = (e) => reject(e);
+    });
+  },
+
+  getAllHygiene() {
+    return new Promise((resolve, reject) => {
+      if (!this.db) { resolve([]); return; }
+      const transaction = this.db.transaction(['hygiene'], 'readonly');
+      const store = transaction.objectStore('hygiene');
+      const request = store.getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = (e) => reject(e);
+    });
+  },
+
+  deleteHygiene(id) {
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction(['hygiene'], 'readwrite');
+      const store = transaction.objectStore('hygiene');
+      const request = store.delete(id);
+      request.onsuccess = () => resolve();
+      request.onerror = (e) => reject(e);
+    });
+  },
+
+  // Daily Audits APIs
+  addDailyAudit(audit) {
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction(['dailyAudits'], 'readwrite');
+      const store = transaction.objectStore('dailyAudits');
+      const request = store.add(audit);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = (e) => reject(e);
+    });
+  },
+
+  getAllDailyAudits() {
+    return new Promise((resolve, reject) => {
+      if (!this.db) { resolve([]); return; }
+      const transaction = this.db.transaction(['dailyAudits'], 'readonly');
+      const store = transaction.objectStore('dailyAudits');
+      const request = store.getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = (e) => reject(e);
+    });
+  },
+
+  deleteDailyAudit(id) {
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction(['dailyAudits'], 'readwrite');
+      const store = transaction.objectStore('dailyAudits');
+      const request = store.delete(id);
+      request.onsuccess = () => resolve();
+      request.onerror = (e) => reject(e);
+    });
+  },
+
+  // Inventory APIs
+  addInventoryItem(item) {
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction(['inventory'], 'readwrite');
+      const store = transaction.objectStore('inventory');
+      const request = store.add(item);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = (e) => reject(e);
+    });
+  },
+
+  getAllInventoryItems() {
+    return new Promise((resolve, reject) => {
+      if (!this.db) { resolve([]); return; }
+      const transaction = this.db.transaction(['inventory'], 'readonly');
+      const store = transaction.objectStore('inventory');
+      const request = store.getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = (e) => reject(e);
+    });
+  },
+
+  updateInventoryItemStatus(id, status) {
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction(['inventory'], 'readwrite');
+      const store = transaction.objectStore('inventory');
+      const getRequest = store.get(id);
+      getRequest.onsuccess = () => {
+        const data = getRequest.result;
+        if (data) {
+          data.status = status;
+          const putRequest = store.put(data);
+          putRequest.onsuccess = () => resolve();
+          putRequest.onerror = (e) => reject(e);
+        } else {
+          reject(new Error('Item not found'));
+        }
+      };
+      getRequest.onerror = (e) => reject(e);
+    });
+  },
+
+  updateInventoryItemField(id, field, value) {
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction(['inventory'], 'readwrite');
+      const store = transaction.objectStore('inventory');
+      const getRequest = store.get(id);
+      getRequest.onsuccess = () => {
+        const data = getRequest.result;
+        if (data) {
+          data[field] = value;
+          const putRequest = store.put(data);
+          putRequest.onsuccess = () => resolve();
+          putRequest.onerror = (e) => reject(e);
+        } else {
+          reject(new Error('Item not found'));
+        }
+      };
+      getRequest.onerror = (e) => reject(e);
+    });
+  },
+
+  deleteInventoryItem(id) {
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction(['inventory'], 'readwrite');
+      const store = transaction.objectStore('inventory');
+      const request = store.delete(id);
+      request.onsuccess = () => resolve();
+      request.onerror = (e) => reject(e);
+    });
+  }
+};
+
+let selectedLabelImageBase64 = '';
+
+function previewLabelImage(input) {
+  const file = input.files[0];
+  if (!file) return;
+  
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    selectedLabelImageBase64 = e.target.result;
+    const previewDiv = document.getElementById('labelImageArea');
+    previewDiv.style.borderStyle = 'solid';
+    previewDiv.style.borderColor = 'var(--accent-neon)';
+    previewDiv.innerHTML = `<img src="${selectedLabelImageBase64}" style="height:100%; max-width:100%; object-fit:contain; border-radius:4px;">`;
+    
+    // Trigger OCR
+    performOCR(selectedLabelImageBase64);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function performOCR(imageSrc) {
+  const previewDiv = document.getElementById('labelImageArea');
+  
+  // Show Loading Spinner Overlay
+  const loadingOverlay = document.createElement('div');
+  loadingOverlay.id = 'ocrLoading';
+  loadingOverlay.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; border-radius:4px; font-size:12px; font-weight:bold; z-index:10;';
+  
+  loadingOverlay.innerHTML = `
+    <div class="ocr-spinner" style="margin-bottom:8px; width:24px; height:24px; border:3px solid rgba(255,255,255,0.3); border-top-color:var(--accent-neon); border-radius:50%; animation:ocr-spin 1s linear infinite;"></div>
+    <span>이력번호 인식 중...</span>
+    <style>
+      @keyframes ocr-spin {
+        to { transform: rotate(360deg); }
+      }
+    </style>
+  `;
+  
+  const originalPosition = previewDiv.style.position;
+  if (!originalPosition || originalPosition === 'static') {
+    previewDiv.style.position = 'relative';
+  }
+  previewDiv.appendChild(loadingOverlay);
+
+  try {
+    if (typeof Tesseract === 'undefined') {
+      throw new Error('Tesseract library not loaded');
+    }
+    
+    const result = await Tesseract.recognize(imageSrc, 'kor+eng', {
+      logger: m => console.log('Tesseract:', m.status, Math.round(m.progress * 100) + '%')
+    });
+    
+    const text = result.data.text || '';
+    console.log("OCR Extracted Text:", text);
+    
+    const candidates = [];
+    const lines = text.split('\n');
+    
+    for (let line of lines) {
+      const cleaned = line.replace(/[^a-zA-Z0-9]/g, '');
+      
+      const match12 = cleaned.match(/[0-9]{12}/);
+      if (match12) {
+        candidates.push(match12[0]);
+      }
+      
+      const match15 = cleaned.match(/[lL0-9]{15}/) || cleaned.match(/[0-9]{15}/);
+      if (match15) {
+        candidates.push(match15[0].toUpperCase());
+      }
+    }
+    
+    if (candidates.length > 0) {
+      const best = candidates.find(c => c.length === 12) || candidates[0];
+      document.getElementById('labelTraceNo').value = best;
+      showToast(`이력번호(${best})가 자동으로 인식 및 기입되었습니다.`);
+      fetchTraceInfo();
+    } else {
+      const digitsOnly = text.replace(/[^0-9]/g, '');
+      if (digitsOnly.length >= 12) {
+        const chunk = digitsOnly.substr(0, 12);
+        document.getElementById('labelTraceNo').value = chunk;
+        showToast(`이력번호(${chunk})가 자동 인식되었습니다 (확인 필요).`);
+        fetchTraceInfo();
+      } else {
+        showToast('이력번호(12~15자리 숫자)를 이미지에서 찾지 못했습니다. 수동 기입해 주세요.');
+      }
+    }
+  } catch (err) {
+    console.error('OCR error:', err);
+    showToast('네트워크 상태 또는 이미지 크기로 인해 자동 인식에 실패했습니다.');
+  } finally {
+    if (loadingOverlay) loadingOverlay.remove();
+    previewDiv.style.position = originalPosition;
+  }
+}
+
+function showToast(msg) {
+  const old = document.querySelector('.toast-msg');
+  if (old) old.remove();
+  
+  const toast = document.createElement('div');
+  toast.className = 'toast-msg';
+  toast.innerHTML = `<span>🔔</span> <span>${msg}</span>`;
+  document.body.appendChild(toast);
+  
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(10px)';
+    toast.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// 1. Label Functions
+let lastFetchedTraceData = null;
+
+async function fetchTraceInfo() {
+  const traceNo = document.getElementById('labelTraceNo').value.trim();
+  const box = document.getElementById('fetchedTraceBox');
+  if (!traceNo) {
+    showToast('이력번호를 입력해 주세요.');
+    return;
+  }
+  
+  // Show loading state in fields
+  box.style.display = 'block';
+  document.getElementById('infoKind').textContent = '조회 중...';
+  document.getElementById('infoGrade').textContent = '조회 중...';
+  document.getElementById('infoButchery').textContent = '조회 중...';
+  document.getElementById('infoButcheryDate').textContent = '조회 중...';
+  document.getElementById('fetchedTraceSource').textContent = '요청 중';
+  
+  try {
+    const res = await fetch(`/api/trace?traceNo=${encodeURIComponent(traceNo)}`);
+    if (!res.ok) throw new Error('API server returned error');
+    
+    const json = await res.json();
+    if (json.success && json.data) {
+      const d = json.data;
+      lastFetchedTraceData = d;
+      
+      // Update UI
+      document.getElementById('infoKind').textContent = d.kind || '-';
+      document.getElementById('infoGrade').textContent = d.grade || '-';
+      document.getElementById('infoButchery').textContent = d.butcheryPlace || '-';
+      document.getElementById('infoButcheryDate').textContent = d.butcheryDate || '-';
+      document.getElementById('fetchedTraceSource').textContent = 
+        json.source === 'public_api' ? '공공 API' : '오프라인/시뮬레이션 데모';
+      
+      // Auto-set country select option if not customized
+      if (d.origin === 'import') {
+        document.getElementById('labelOrigin').value = 'import';
+      } else {
+        document.getElementById('labelOrigin').value = 'domestic';
+      }
+      
+      showToast('이력 정보가 성공적으로 조회되었습니다.');
+    } else {
+      throw new Error('Invalid response payload');
+    }
+  } catch (err) {
+    console.error('Fetch trace info error:', err);
+    // Display error fallback
+    document.getElementById('infoKind').textContent = '오류 발생';
+    document.getElementById('infoGrade').textContent = '-';
+    document.getElementById('infoButchery').textContent = '네트워크/서버 상태 확인 필요';
+    document.getElementById('infoButcheryDate').textContent = '-';
+    document.getElementById('fetchedTraceSource').textContent = '조회 실패';
+    
+    lastFetchedTraceData = null;
+  }
+}
+
+async function addLabelEntry() {
+  const date = document.getElementById('labelDate').value;
+  const name = document.getElementById('labelName').value;
+  const origin = document.getElementById('labelOrigin').value;
+  const traceNo = document.getElementById('labelTraceNo').value.trim();
+  const supplier = document.getElementById('labelSupplier').value;
+  const weight = parseFloat(document.getElementById('labelWeight').value) || 0;
+  
+  if (!date || !name || !traceNo) {
+    alert('입고일자, 품목명, 이력번호는 필수 입력 사항입니다.');
+    return;
+  }
+  
+  const entry = {
+    date,
+    name,
+    origin,
+    traceNo,
+    supplier,
+    weight,
+    image: selectedLabelImageBase64,
+    kind: lastFetchedTraceData ? lastFetchedTraceData.kind : '',
+    grade: lastFetchedTraceData ? lastFetchedTraceData.grade : '',
+    butcheryPlace: lastFetchedTraceData ? lastFetchedTraceData.butcheryPlace : '',
+    butcheryDate: lastFetchedTraceData ? lastFetchedTraceData.butcheryDate : '',
+    inspectDate: lastFetchedTraceData ? lastFetchedTraceData.inspectDate : ''
+  };
+  
+  try {
+    await ComplianceDB.addLabel(entry);
+    
+    // Auto-register stock inventory
+    let speciesVal = 'pork';
+    const kindLower = (entry.kind || '').toLowerCase();
+    const nameLower = name.toLowerCase();
+    if (kindLower.includes('소') || kindLower.includes('beef') || kindLower.includes('우육') || kindLower.includes('한우') || nameLower.includes('소') || nameLower.includes('한우')) {
+      speciesVal = 'beef';
+    } else if (traceNo.startsWith('0')) {
+      speciesVal = 'beef';
+    }
+    
+    let valuationPrice = 0;
+    if (settings.products) {
+      const matchProd = settings.products.find(p => p.name.includes(name) || name.includes(p.name));
+      if (matchProd) {
+        valuationPrice = matchProd.rawCostPerKg || matchProd.cost || 0;
+      }
+    }
+    
+    let expiryDateVal = '';
+    if (date) {
+      const d = new Date(date);
+      d.setDate(d.getDate() + 7);
+      expiryDateVal = d.toISOString().slice(0, 10);
+    } else {
+      const d = new Date();
+      d.setDate(d.getDate() + 7);
+      expiryDateVal = d.toISOString().slice(0, 10);
+    }
+    
+    const autoInvItem = {
+      date: date,
+      traceNo: traceNo,
+      species: speciesVal,
+      productName: name,
+      amountType: 'weight',
+      amount: weight,
+      expiryDate: expiryDateVal,
+      status: 'fresh',
+      supplier: supplier || '라벨 자동 연동',
+      valuationPrice: valuationPrice
+    };
+    
+    await ComplianceDB.addInventoryItem(autoInvItem);
+    showToast('라벨 데이터가 저장되고, 실재고 목록에 자동으로 연동 등록되었습니다.');
+    
+    // Reset Form
+    document.getElementById('labelName').value = '';
+    document.getElementById('labelTraceNo').value = '';
+    document.getElementById('labelSupplier').value = '';
+    document.getElementById('labelWeight').value = '';
+    document.getElementById('labelFile').value = '';
+    selectedLabelImageBase64 = '';
+    lastFetchedTraceData = null;
+    
+    const box = document.getElementById('fetchedTraceBox');
+    if (box) box.style.display = 'none';
+    
+    const previewDiv = document.getElementById('labelImageArea');
+    previewDiv.style.borderStyle = 'dashed';
+    previewDiv.style.borderColor = 'rgba(255,255,255,0.15)';
+    previewDiv.innerHTML = `<span style="font-size:24px;">📷</span><span style="font-size:11px; margin-top:4px;">라벨 촬영 및 업로드</span>`;
+    
+    // Automatically check checklist item 3 (매입 거래명세서/이력제 관리 기록)
+    document.getElementById('chkDoc3').checked = true;
+    updateComplianceProgress();
+    
+    renderLabelList();
+  } catch (err) {
+    console.error('Error saving label:', err);
+    alert('저장 중 오류가 발생했습니다.');
+  }
+}
+
+async function renderLabelList() {
+  const query = document.getElementById('labelSearchInput').value.toLowerCase();
+  const tbody = document.getElementById('labelListBody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  
+  try {
+    const list = await ComplianceDB.getAllLabels();
+    list.sort((a, b) => b.date.localeCompare(a.date));
+    
+    const filtered = list.filter(item => {
+      return item.name.toLowerCase().includes(query) ||
+             item.traceNo.toLowerCase().includes(query) ||
+             (item.supplier && item.supplier.toLowerCase().includes(query));
+    });
+    
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--text-secondary); padding: 20px;">등록된 라벨 정보가 없거나 검색 결과가 없습니다.</td></tr>`;
+      return;
+    }
+    
+    filtered.forEach(item => {
+      const tr = document.createElement('tr');
+      
+      const imgHtml = item.image ? 
+        `<img src="${item.image}" onclick="openLightbox(this.src)" style="height:36px; width:54px; object-fit:cover; border-radius:4px; cursor:zoom-in; border:1px solid rgba(255,255,255,0.15); transition:transform 0.15s;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">` : 
+        `<span style="color:var(--text-secondary); font-size:11px;">사진 없음</span>`;
+        
+      const originTag = item.origin === 'import' ? 
+        `<span style="background:var(--accent-color); color:#000; font-size:10px; padding:2px 6px; border-radius:4px; margin-right:6px; font-weight:700; vertical-align:middle;">수입</span>` : 
+        `<span style="background:var(--accent-neon); color:#000; font-size:10px; padding:2px 6px; border-radius:4px; margin-right:6px; font-weight:700; vertical-align:middle;">국산</span>`;
+        
+      const detailsHtml = item.butcheryPlace ? `
+        <div style="font-size:11px; font-weight:400; color:var(--text-secondary); margin-top:4px; display:flex; flex-wrap:wrap; gap:8px;">
+          <span style="background:rgba(255,255,255,0.05); padding:1px 4px; border-radius:3px;">🏷️ ${item.kind || '축산물'}</span>
+          <span style="background:rgba(255,255,255,0.05); padding:1px 4px; border-radius:3px;">⭐ ${item.grade || '등급 정보 없음'}</span>
+          <span style="background:rgba(255,255,255,0.05); padding:1px 4px; border-radius:3px;">🏭 ${item.butcheryPlace}</span>
+          <span style="background:rgba(255,255,255,0.05); padding:1px 4px; border-radius:3px;">📅 도축: ${item.butcheryDate || '-'}</span>
+        </div>
+      ` : '';
+
+      tr.innerHTML = `
+        <td>${item.date}</td>
+        <td style="font-weight:700; text-align:left; padding-left:15px;">
+          <div>${originTag} ${item.name}</div>
+          ${detailsHtml}
+        </td>
+        <td>
+          <div style="display:flex; align-items:center; justify-content:center; gap:6px;">
+            <code style="background:rgba(255,255,255,0.05); padding:2px 6px; border-radius:4px; font-family:monospace; color:var(--accent-color);">${item.traceNo}</code>
+            <button onclick="copyTraceNo('${item.traceNo}', '${item.origin || 'domestic'}')" class="btn-sm" style="padding:2px 6px; font-size:11px;">📋 복사</button>
+          </div>
+        </td>
+        <td>${item.supplier || '-'} <span style="font-size:11px; color:var(--text-secondary);">${item.weight ? '('+item.weight+'kg)' : ''}</span></td>
+        <td>${imgHtml}</td>
+        <td>
+          <button onclick="deleteLabelEntry(${item.id})" class="btn-danger btn-sm" style="padding:2px 6px; font-size:11px;">❌ 삭제</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    console.error('Error fetching labels:', err);
+  }
+}
+
+async function deleteLabelEntry(id) {
+  if (!confirm('이 라벨 정보를 삭제하시겠습니까?')) return;
+  try {
+    await ComplianceDB.deleteLabel(id);
+    showToast('라벨 정보가 삭제되었습니다.');
+    renderLabelList();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function copyTraceNo(no, origin) {
+  const isImport = (origin === 'import');
+  const targetSiteName = isImport ? '미트와치(수입식품이력제)' : '축산물이력제';
+  const url = isImport ? 'https://www.meatwatch.go.kr' : 'https://www.mtrace.go.kr';
+  
+  navigator.clipboard.writeText(no).then(() => {
+    showToast(`이력번호 ${no} 가 복사되었습니다! ${targetSiteName} 사이트로 연결합니다.`);
+    setTimeout(() => {
+      window.open(url, '_blank');
+    }, 800);
+  }).catch(err => {
+    console.error('Copy failed:', err);
+    alert(`복사 실패. 이력번호: ${no}`);
+  });
+}
+
+// 2. Lightbox Functions
+function openLightbox(src) {
+  const lightbox = document.getElementById('lightbox');
+  const img = document.getElementById('lightboxImg');
+  img.src = src;
+  lightbox.style.display = 'flex';
+}
+function closeLightbox() {
+  document.getElementById('lightbox').style.display = 'none';
+}
+
+// 3. Hygiene Functions
+async function addHygieneLog() {
+  const date = document.getElementById('hygieneDate').value;
+  const trainer = document.getElementById('hygieneTrainer').value;
+  const trainee = document.getElementById('hygieneTrainee').value;
+  const topic = document.getElementById('hygieneTopic').value;
+  const content = document.getElementById('hygieneContent').value;
+  
+  if (!date || !trainer || !trainee || !content) {
+    alert('날짜, 교육 책임자, 참석자 명단, 교육 내용은 필수 입력 사항입니다.');
+    return;
+  }
+  
+  const log = { date, trainer, trainee, topic, content };
+  
+  try {
+    await ComplianceDB.addHygiene(log);
+    showToast('자체 위생교육 대장이 등록되었습니다.');
+    
+    // Reset Form fields except trainer and date
+    document.getElementById('hygieneTrainee').value = '';
+    document.getElementById('hygieneContent').value = '';
+    
+    // Automatically check checklist item 4 (종업원 자체 위생교육 대장)
+    document.getElementById('chkDoc4').checked = true;
+    updateComplianceProgress();
+    
+    renderHygieneList();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function renderHygieneList() {
+  const tbody = document.getElementById('hygieneListBody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  
+  try {
+    const list = await ComplianceDB.getAllHygiene();
+    list.sort((a, b) => b.date.localeCompare(a.date));
+    
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--text-secondary); padding:20px;">등록된 위생교육 기록이 없습니다.</td></tr>`;
+      return;
+    }
+    
+    list.forEach(item => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${item.date}</td>
+        <td>${item.trainer}</td>
+        <td style="text-align:left; font-weight:600;">${item.topic}</td>
+        <td>${item.trainee.split(',').length}명</td>
+        <td>
+          <button onclick="printHygieneLog(${item.id})" class="btn-secondary btn-sm" style="padding:2px 8px; font-size:11px;">🖨️ 양식 출력</button>
+        </td>
+        <td>
+          <button onclick="deleteHygieneLog(${item.id})" class="btn-danger btn-sm" style="padding:2px 6px; font-size:11px;">❌ 삭제</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function deleteHygieneLog(id) {
+  if (!confirm('이 위생교육 기록을 삭제하시겠습니까?')) return;
+  try {
+    await ComplianceDB.deleteHygiene(id);
+    showToast('위생교육 기록이 삭제되었습니다.');
+    renderHygieneList();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function printHygieneLog(id) {
+  try {
+    const list = await ComplianceDB.getAllHygiene();
+    const log = list.find(item => item.id === id);
+    if (!log) return;
+    
+    const shopName = settings.shopName || '축산물 전문 매장';
+    
+    const w = window.open('', '_blank');
+    w.document.write(`
+      <html>
+      <head>
+        <title>종업원 위생교육 대장</title>
+        <style>
+          body { font-family: 'Malgun Gothic', sans-serif; padding: 40px; color: #000; line-height: 1.6; background-color: #fff; }
+          h1 { text-align: center; font-size: 24px; margin-bottom: 30px; text-decoration: underline; font-weight: bold; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+          th, td { border: 1px solid #000; padding: 12px; text-align: left; font-size: 14px; }
+          th { background: #f2f2f2; width: 25%; font-weight: bold; }
+          .sign-area { display: flex; justify-content: flex-end; margin-top: 40px; gap: 40px; }
+          .sign-box { border: 1px solid #000; padding: 10px 20px; text-align: center; font-size: 13px; min-width: 120px; }
+          .footer { text-align: center; margin-top: 80px; font-size: 16px; font-weight: bold; }
+          .info-text { font-size: 11px; color: #555; margin-top: 15px; }
+        </style>
+      </head>
+      <body>
+        <h1>종업원 위생교육 실시 대장</h1>
+        
+        <div class="sign-area">
+          <div class="sign-box">교육자 서명<br><br><br>_______________</div>
+          <div class="sign-box">확인자 (대표)<br><br><br>_______________</div>
+        </div>
+        
+        <table style="margin-top: 25px;">
+          <tr>
+            <th>교육 일시</th>
+            <td>${log.date} (1시간 실시)</td>
+          </tr>
+          <tr>
+            <th>교육 책임자</th>
+            <td>${log.trainer}</td>
+          </tr>
+          <tr>
+            <th>참석 종업원</th>
+            <td>${log.trainee}</td>
+          </tr>
+          <tr>
+            <th>교육 구분 / 주제</th>
+            <td><b>${log.topic}</b></td>
+          </tr>
+          <tr>
+            <th>교육 상세 내용</th>
+            <td style="white-space: pre-wrap; height: 160px; vertical-align: top;">${log.content}</td>
+          </tr>
+        </table>
+        
+        <p class="info-text">* 본 대장은 「축산물 위생관리법 시행규칙」 제46조에 의거, 최종 기재일로부터 1년간 매장 내에 반드시 의무 보관하셔야 합니다. 미비 시 행정처분의 불이익을 받을 수 있습니다.</p>
+        
+        <div class="footer">
+          ${shopName}
+        </div>
+        
+        <script>
+          window.onload = function() {
+            window.print();
+          };
+        <\/script>
+      </body>
+      </html>
+    `);
+    w.document.close();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// 4. Checklist & Progress Functions
+function updateComplianceProgress() {
+  const total = 6;
+  let checked = 0;
+  
+  const savedState = {};
+  for (let i = 1; i <= total; i++) {
+    const chk = document.getElementById(`chkDoc${i}`);
+    if (chk && chk.checked) {
+      checked++;
+      savedState[`chkDoc${i}`] = true;
+    } else {
+      savedState[`chkDoc${i}`] = false;
+    }
+  }
+  
+  // Save to localStorage
+  localStorage.setItem('meatComplianceChecklist', JSON.stringify(savedState));
+  
+  const percent = Math.round((checked / total) * 100);
+  
+  // Update UI Elements
+  const percentText = document.getElementById('compliancePercentText');
+  if (percentText) percentText.textContent = `${percent}%`;
+  
+  const circle = document.getElementById('complianceProgressCircle');
+  if (circle) {
+    // 100% stroke-dasharray is approx 100 (2 * pi * radius = 2 * 3.1415 * 15.9155 = 100)
+    circle.setAttribute('stroke-dasharray', `${percent}, 100`);
+    
+    // Color updates
+    if (percent < 50) {
+      circle.setAttribute('stroke', '#ef4444'); // Red
+      percentText.style.color = '#ef4444';
+    } else if (percent < 90) {
+      circle.setAttribute('stroke', '#f59e0b'); // Yellow
+      percentText.style.color = '#f59e0b';
+    } else {
+      circle.setAttribute('stroke', '#10b981'); // Emerald
+      percentText.style.color = '#10b981';
+    }
+  }
+  
+  const statusTitle = document.getElementById('complianceStatusTitle');
+  const statusDesc = document.getElementById('complianceStatusDesc');
+  if (statusTitle && statusDesc) {
+    statusDesc.textContent = `필수 의무사항 ${total}개 중 ${checked}개 완료`;
+    if (checked === total) {
+      statusTitle.textContent = '✅ 안심: 법적 리스크 제로';
+      statusTitle.style.color = '#10b981';
+    } else if (checked >= 4) {
+      statusTitle.textContent = '⚠️ 경고: 일부 서류 보완 필요';
+      statusTitle.style.color = '#f59e0b';
+    } else {
+      statusTitle.textContent = '🚨 위험: 과태료/행정처분 주의';
+      statusTitle.style.color = '#ef4444';
+    }
+  }
+}
+
+function loadComplianceProgress() {
+  const s = localStorage.getItem('meatComplianceChecklist');
+  if (!s) return;
+  try {
+    const savedState = JSON.parse(s);
+    for (let key in savedState) {
+      const chk = document.getElementById(key);
+      if (chk) chk.checked = savedState[key];
+    }
+  } catch (err) {
+    console.error(err);
+  }
+  updateComplianceProgress();
+}
+
+function renderComplianceTab() {
+  // Set default dates to today
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const hDate = document.getElementById('hygieneDate');
+  const lDate = document.getElementById('labelDate');
+  const dDate = document.getElementById('dailyAuditDate');
+  if (hDate && !hDate.value) hDate.value = todayStr;
+  if (lDate && !lDate.value) lDate.value = todayStr;
+  if (dDate && !dDate.value) dDate.value = todayStr;
+  
+  // Set default trainer and checker name from settings shopName / default
+  const hTrainer = document.getElementById('hygieneTrainer');
+  if (hTrainer && !hTrainer.value) {
+    hTrainer.value = (settings.shopName || '') + ' 대표';
+  }
+  const dChecker = document.getElementById('dailyAuditChecker');
+  if (dChecker && !dChecker.value) {
+    dChecker.value = (settings.shopName || '') + ' 점장';
+  }
+  
+  loadComplianceProgress();
+  renderLabelList();
+  renderHygieneList();
+  renderDailyAuditList();
+}
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  
+  const targetSec = document.querySelector(`#tab-${name}`);
+  if (targetSec) targetSec.classList.add('active');
+  
+  // Safely grab the button
+  const buttons = Array.from(document.querySelectorAll('.tab'));
+  const clickedBtn = buttons.find(b => b.getAttribute('onclick').includes(`'${name}'`));
+  if (clickedBtn) clickedBtn.classList.add('active');
+
+  if (name === 'analysis') {
+    const activeSub = document.querySelector('.sub-tab.active');
+    if (activeSub && activeSub.getAttribute('onclick').includes('analysis-daily')) {
+      renderCharts();
+    }
+  }
+  if (name === 'compliance') {
+    renderComplianceTab();
+  }
+  if (name === 'inventory') {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const iDate = document.getElementById('inventoryDate');
+    const ieDate = document.getElementById('inventoryExpiryDate');
+    if (iDate && !iDate.value) iDate.value = todayStr;
+    if (ieDate && !ieDate.value) ieDate.value = todayStr;
+    populateInventoryProducts();
+    renderInventoryList();
+  }
+}
+
+function switchSubTab(subName) {
+  document.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.sub-section').forEach(s => s.style.display = 'none');
+  
+  const btn = Array.from(document.querySelectorAll('.sub-tab')).find(b => b.getAttribute('onclick').includes(`'${subName}'`));
+  if (btn) btn.classList.add('active');
+  
+  const target = document.getElementById(`sub-tab-${subName}`);
+  if (target) {
+    target.style.display = 'block';
+  }
+  
+  if (subName === 'analysis-daily') {
+    renderCharts();
+  }
+}
+
+// --- Daily Compliance Log Helper Functions ---
+function addDailyAuditLog() {
+  const dateVal = document.getElementById('dailyAuditDate').value;
+  const checkerVal = document.getElementById('dailyAuditChecker').value;
+  const tempChilledVal = parseFloat(document.getElementById('dailyAuditTempChilled').value);
+  const tempFrozenVal = parseFloat(document.getElementById('dailyAuditTempFrozen').value);
+  
+  if (!dateVal) { alert('점검 일자를 선택하세요.'); return; }
+  if (!checkerVal) { alert('점검 책임자를 입력하세요.'); return; }
+  if (isNaN(tempChilledVal) || isNaN(tempFrozenVal)) { alert('쇼케이스 온도를 입력하세요.'); return; }
+  
+  const chk1 = document.getElementById('chkDaily1').checked;
+  const chk2 = document.getElementById('chkDaily2').checked;
+  const chk3 = document.getElementById('chkDaily3').checked;
+  const chk4 = document.getElementById('chkDaily4').checked;
+  const chk5 = document.getElementById('chkDaily5').checked;
+  
+  const checklist = [chk1, chk2, chk3, chk4, chk5];
+  const passedCount = checklist.filter(c => c).length;
+  
+  let status = 'PASS';
+  let failReason = [];
+  if (tempChilledVal > 10) failReason.push('냉장온도 초과(10°C 초과)');
+  if (tempFrozenVal > -18) failReason.push('냉동온도 초과(-18°C 초과)');
+  if (passedCount < 5) failReason.push(`위생점검 미흡 (${5 - passedCount}개 미통과)`);
+  
+  if (failReason.length > 0) {
+    status = 'WARN';
+    if (tempChilledVal > 15 || tempFrozenVal > -10 || passedCount <= 2) {
+      status = 'FAIL';
+    }
+  }
+  
+  const auditRecord = {
+    date: dateVal,
+    checker: checkerVal,
+    tempChilled: tempChilledVal,
+    tempFrozen: tempFrozenVal,
+    checklist: checklist,
+    status: status,
+    failReason: failReason.join(', ')
+  };
+  
+  ComplianceDB.addDailyAudit(auditRecord).then(() => {
+    alert('오늘의 법적 위생 점검 기록이 성공적으로 저장되었습니다.');
+    document.getElementById('dailyAuditTempChilled').value = '';
+    document.getElementById('dailyAuditTempFrozen').value = '';
+    document.getElementById('chkDaily1').checked = false;
+    document.getElementById('chkDaily2').checked = false;
+    document.getElementById('chkDaily3').checked = false;
+    document.getElementById('chkDaily4').checked = false;
+    document.getElementById('chkDaily5').checked = false;
+    
+    renderDailyAuditList();
+  }).catch(e => {
+    console.error('Error saving daily audit:', e);
+    alert('저장 중 오류가 발생했습니다.');
+  });
+}
+
+function renderDailyAuditList() {
+  ComplianceDB.getAllDailyAudits().then(list => {
+    list.sort((a, b) => b.date.localeCompare(a.date));
+    const tbody = document.getElementById('dailyAuditHistoryBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-secondary); padding:20px;">등록된 일일 위생 점검 이력이 없습니다.</td></tr>`;
+      return;
+    }
+    
+    list.forEach(audit => {
+      const passedCount = audit.checklist.filter(c => c).length;
+      let statusBadge = '';
+      if (audit.status === 'PASS') {
+        statusBadge = `<span class="badge" style="background:#10b98122; color:#10b981; border:1px solid #10b98155;">양호 (PASS)</span>`;
+      } else if (audit.status === 'WARN') {
+        statusBadge = `<span class="badge" style="background:#f59e0b22; color:#f59e0b; border:1px solid #f59e0b55;">보완 (WARN)</span>`;
+      } else {
+        statusBadge = `<span class="badge" style="background:#ef444422; color:#ef4444; border:1px solid #ef444455;">부적합 (FAIL)</span>`;
+      }
+      
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="font-weight:600;">${audit.date}</td>
+        <td>${audit.checker}</td>
+        <td>냉장: <span style="font-weight:600; color:${audit.tempChilled > 10 ? '#ef4444' : 'inherit'};">${audit.tempChilled}°C</span> / 냉동: <span style="font-weight:600; color:${audit.tempFrozen > -18 ? '#ef4444' : 'inherit'};">${audit.tempFrozen}°C</span></td>
+        <td>${passedCount} / 5 통과</td>
+        <td style="font-size:12px; max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${audit.failReason || '없음'}">
+          ${audit.status === 'PASS' ? '<span style="color:#10b981;">검사 통과</span>' : `<span style="color:#ef4444;">${audit.failReason}</span>`}
+        </td>
+        <td>${statusBadge}</td>
+        <td>
+          <button class="btn-danger btn-sm" style="padding:2px 6px; font-size:11px;" onclick="deleteDailyAudit(${audit.id})">삭제</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  });
+}
+
+function deleteDailyAudit(id) {
+  if (confirm('해당 위생 점검 기록을 삭제하시겠습니까?')) {
+    ComplianceDB.deleteDailyAudit(id).then(() => {
+      renderDailyAuditList();
+    });
+  }
+}
+
+// --- Inventory Management Helper Functions ---
+function toggleCustomProductInput() {
+  const select = document.getElementById('inventoryProductId');
+  const customRow = document.getElementById('customProductRow');
+  if (select && select.value === 'custom') {
+    customRow.style.display = 'flex';
+  } else {
+    customRow.style.display = 'none';
+  }
+}
+
+function updateAmountPlaceholder() {
+  const typeSelect = document.getElementById('inventoryAmountType');
+  const amountInput = document.getElementById('inventoryAmount');
+  if (typeSelect && amountInput) {
+    if (typeSelect.value === 'weight') {
+      amountInput.placeholder = '예: 12.5 (kg 단위)';
+    } else {
+      amountInput.placeholder = '예: 15 (팩/인분 단위)';
+    }
+  }
+}
+
+function populateInventoryProducts() {
+  const select = document.getElementById('inventoryProductId');
+  if (!select) return;
+  
+  // save current value
+  const curVal = select.value;
+  select.innerHTML = '';
+  
+  // add standard products from settings
+  if (settings.products && settings.products.length > 0) {
+    settings.products.forEach((p, idx) => {
+      const opt = document.createElement('option');
+      opt.value = idx.toString();
+      opt.textContent = `${p.name} (기준원가: ${p.cost ? p.cost.toLocaleString() : '0'}원)`;
+      select.appendChild(opt);
+    });
+  }
+  
+  const customOpt = document.createElement('option');
+  customOpt.value = 'custom';
+  customOpt.textContent = '기타 (직접 입력)';
+  select.appendChild(customOpt);
+  
+  // restore value if possible
+  select.value = curVal || '0';
+  toggleCustomProductInput();
+}
+
+function registerInventory() {
+  const dateVal = document.getElementById('inventoryDate').value;
+  const traceNoVal = document.getElementById('inventoryTraceNo').value;
+  const speciesVal = document.getElementById('inventorySpecies').value;
+  const productSelect = document.getElementById('inventoryProductId');
+  const amountTypeVal = document.getElementById('inventoryAmountType').value;
+  const amountVal = parseFloat(document.getElementById('inventoryAmount').value);
+  const expiryDateVal = document.getElementById('inventoryExpiryDate').value;
+  const statusVal = document.getElementById('inventoryStatus').value;
+  const supplierVal = document.getElementById('inventorySupplier').value || '기타 매입처';
+  
+  if (!dateVal) { alert('입고 일자를 입력하세요.'); return; }
+  if (isNaN(amountVal) || amountVal <= 0) { alert('올바른 중량 또는 수량을 입력하세요.'); return; }
+  if (!expiryDateVal) { alert('유통기한을 입력하세요.'); return; }
+  
+  let productName = '';
+  let valuationPrice = 0;
+  
+  if (productSelect.value === 'custom') {
+    productName = document.getElementById('inventoryCustomName').value;
+    const priceVal = parseInt(document.getElementById('inventoryCustomPricePerKg').value);
+    if (!productName) { alert('품목명을 입력하세요.'); return; }
+    if (isNaN(priceVal) || priceVal < 0) { alert('올바른 단가를 입력하세요.'); return; }
+    valuationPrice = priceVal;
+  } else {
+    const productIdx = parseInt(productSelect.value);
+    const prod = settings.products[productIdx];
+    productName = prod.name;
+    // use serving cost if raw price is 0
+    valuationPrice = prod.rawCostPerKg || prod.cost || 0;
+  }
+  
+  const newItem = {
+    date: dateVal,
+    traceNo: traceNoVal || '-',
+    species: speciesVal,
+    productName: productName,
+    amountType: amountTypeVal,
+    amount: amountVal,
+    expiryDate: expiryDateVal,
+    status: statusVal,
+    supplier: supplierVal,
+    valuationPrice: valuationPrice
+  };
+  
+  ComplianceDB.addInventoryItem(newItem).then(() => {
+    alert('신규 재고 등록이 완료되었습니다.');
+    // reset form
+    document.getElementById('inventoryTraceNo').value = '';
+    document.getElementById('inventoryAmount').value = '';
+    document.getElementById('inventoryCustomName').value = '';
+    document.getElementById('inventoryCustomPricePerKg').value = '';
+    renderInventoryList();
+  }).catch(e => {
+    console.error('Error adding inventory item:', e);
+    alert('재고 저장 중 오류가 발생했습니다.');
+  });
+}
+
+function renderInventoryList() {
+  ComplianceDB.getAllInventoryItems().then(list => {
+    const filterSpecies = document.getElementById('filterInventorySpecies').value;
+    const filterStatus = document.getElementById('filterInventoryStatus').value;
+    
+    // Sort by expiry date ascending (expired or close to expire first)
+    list.sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
+    
+    const tbody = document.getElementById('inventoryListBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    
+    let totalAssetValuation = 0;
+    let warningCount = 0;
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    
+    let filteredList = list.filter(item => {
+      // filter species
+      if (filterSpecies !== 'all' && item.species !== filterSpecies) return false;
+      
+      // Calculate remaining days
+      const expDate = new Date(item.expiryDate + 'T00:00:00');
+      const diffTime = expDate - today;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      item.diffDays = diffDays;
+      
+      // filter status
+      if (filterStatus !== 'all') {
+        if (filterStatus === 'disposed') return item.status === 'disposed';
+        if (item.status === 'disposed') return false; // hide disposed unless requested
+        
+        if (filterStatus === 'frozen') return item.status === 'frozen';
+        if (filterStatus === 'fresh') return item.status === 'fresh' && diffDays > 3;
+        if (filterStatus === 'warning') return item.status === 'fresh' && diffDays >= 0 && diffDays <= 3;
+        if (filterStatus === 'expired') return item.status === 'fresh' && diffDays < 0;
+      }
+      
+      return true;
+    });
+    
+    if (filteredList.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-secondary); padding:20px;">검색 조건에 맞는 재고 정보가 없습니다.</td></tr>`;
+    } else {
+      filteredList.forEach(item => {
+        const isDisposed = item.status === 'disposed';
+        const isFrozen = item.status === 'frozen';
+        
+        // Calculate asset value
+        let assetValue = 0;
+        if (!isDisposed) {
+          assetValue = Math.round(item.amount * item.valuationPrice);
+          totalAssetValuation += assetValue;
+        }
+        
+        // Expiry warning indicator
+        let statusBadge = '';
+        let dDayText = '';
+        if (isDisposed) {
+          statusBadge = `<span class="badge" style="background:#37415122; color:#9ca3af; border:1px solid #37415155;">⚫ 폐기처리</span>`;
+          dDayText = `<span style="color:#9ca3af;">-</span>`;
+        } else if (isFrozen) {
+          statusBadge = `<span class="badge" style="background:#3b82f622; color:#3b82f6; border:1px solid #3b82f655;">🔵 냉동 보관</span>`;
+          dDayText = `<span style="color:#3b82f6; font-weight:600;">보존 중</span>`;
+        } else {
+          // fresh
+          if (item.diffDays < 0) {
+            statusBadge = `<span class="badge" style="background:#ef444422; color:#ef4444; border:1px solid #ef444455;">🔴 기한만료</span>`;
+            dDayText = `<span style="color:#ef4444; font-weight:700;">초과 (D${item.diffDays})</span>`;
+            warningCount++;
+          } else if (item.diffDays <= 3) {
+            statusBadge = `<span class="badge" style="background:#f59e0b22; color:#f59e0b; border:1px solid #f59e0b55;">🟡 임박경고</span>`;
+            dDayText = `<span style="color:#f59e0b; font-weight:700;">D-${item.diffDays}</span>`;
+            warningCount++;
+          } else {
+            statusBadge = `<span class="badge" style="background:#10b98122; color:#10b981; border:1px solid #10b98155;">🟢 신선 (냉장)</span>`;
+            dDayText = `<span>D-${item.diffDays}</span>`;
+          }
+        }
+        
+        // Operations
+        let actionButtons = '';
+        if (!isDisposed) {
+          if (!isFrozen) {
+            actionButtons += `<button class="btn-secondary btn-xs" style="padding:2px 6px; font-size:11px; margin-right:4px;" onclick="updateInventoryStatus(${item.id}, 'frozen')">🔵 냉동전환</button>`;
+          }
+          actionButtons += `<button class="btn-warning btn-xs" style="padding:2px 6px; font-size:11px; margin-right:4px;" onclick="updateInventoryStatus(${item.id}, 'disposed')">⚫ 폐기</button>`;
+        }
+        actionButtons += `<button class="btn-danger btn-xs" style="padding:2px 6px; font-size:11px;" onclick="deleteInventory(${item.id})">×</button>`;
+        
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.date}</td>
+          <td style="font-size:12px; font-family:var(--font-mono);">${item.traceNo}</td>
+          <td style="font-weight:700; color:var(--accent-color);">${item.productName}</td>
+          <td>
+            <div style="display:flex; align-items:center; justify-content:center; gap:4px;">
+              <input type="number" step="0.01" min="0" value="${item.amount}" style="width:70px; text-align:right; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.15); color:var(--text-primary); padding:2px 4px; border-radius:4px; font-family:inherit; font-size:12px;" onchange="updateInventoryItemDetail(${item.id}, 'amount', this.value)">
+              <span style="font-size:12px; color:var(--text-secondary);">${item.amountType === 'weight' ? 'kg' : '팩'}</span>
+            </div>
+          </td>
+          <td>
+            <input type="date" value="${item.expiryDate}" style="width:115px; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.15); color:var(--text-primary); padding:2px 4px; border-radius:4px; font-family:inherit; font-size:12px;" onchange="updateInventoryItemDetail(${item.id}, 'expiryDate', this.value)">
+          </td>
+          <td>${dDayText}</td>
+          <td>${statusBadge}</td>
+          <td style="text-align:right; font-size:12px;">
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:2px;">
+              <div style="display:flex; align-items:center; gap:2px; font-size:11px; color:var(--text-secondary);">
+                단가: <input type="number" min="0" value="${item.valuationPrice}" style="width:75px; text-align:right; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.15); color:var(--text-primary); padding:1px 3px; border-radius:4px; font-family:inherit; font-size:11px;" onchange="updateInventoryItemDetail(${item.id}, 'valuationPrice', this.value)"> 원
+              </div>
+              <div style="font-weight:700; color:var(--text-primary); margin-top:2px;">
+                합계: ${isDisposed ? '0' : assetValue.toLocaleString()} 원
+              </div>
+            </div>
+          </td>
+          <td><div style="display:flex; justify-content:center; align-items:center;">${actionButtons}</div></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+    
+    // update valuation summaries
+    document.getElementById('totalInventoryValuation').textContent = `${totalAssetValuation.toLocaleString()} 원`;
+    document.getElementById('inventoryWarningCount').textContent = `${warningCount} 개`;
+    
+    const warnAlert = document.getElementById('inventoryWarningAlert');
+    if (warnAlert) {
+      if (warningCount > 0) {
+        warnAlert.style.display = 'block';
+        document.getElementById('inventoryWarningAlertDesc').innerHTML = `
+          현재 유통기한 임박(3일 이내) 또는 기간을 초과한 신선 재고가 <strong>${warningCount}건</strong> 존재합니다.<br>
+          안전을 위해 부패 전 냉동 보존으로 전환하거나 유통기한이 지난 상품은 폐기해 주시기 바랍니다.
+        `;
+      } else {
+        warnAlert.style.display = 'none';
+      }
+    }
+  });
+}
+
+function updateInventoryItemDetail(id, field, value) {
+  let parsedVal = value;
+  if (field === 'amount') {
+    parsedVal = parseFloat(value);
+    if (isNaN(parsedVal) || parsedVal < 0) parsedVal = 0;
+  } else if (field === 'valuationPrice') {
+    parsedVal = parseInt(value);
+    if (isNaN(parsedVal) || parsedVal < 0) parsedVal = 0;
+  }
+  
+  ComplianceDB.updateInventoryItemField(id, field, parsedVal).then(() => {
+    renderInventoryList();
+    showToast('재고 정보가 업데이트되었습니다.');
+  }).catch(err => {
+    console.error(err);
+    alert('업데이트 실패: ' + err.message);
+  });
+}
+
+function updateInventoryStatus(id, newStatus) {
+  const confirmMsg = newStatus === 'frozen' 
+    ? '해당 재고를 냉동 보관 상태로 전환하시겠습니까?\n(냉동 전환 시 신선도 경고 항목에서 제외됩니다.)'
+    : '해당 재고를 폐기 처리하시겠습니까?\n(폐기 시 점포 자산 가치 평가액이 0원으로 계산됩니다.)';
+    
+  if (confirm(confirmMsg)) {
+    ComplianceDB.updateInventoryItemStatus(id, newStatus).then(() => {
+      renderInventoryList();
+    });
+  }
+}
+
+function deleteInventory(id) {
+  if (confirm('해당 재고 데이터를 삭제하시겠습니까? (삭제된 데이터는 복구 불가능합니다)')) {
+    ComplianceDB.deleteInventoryItem(id).then(() => {
+      renderInventoryList();
+    });
+  }
+}
+
+function resetAllHistory() {
+  if(confirm('모든 이력 데이터를 초기화하시겠습니까?')){
+    localStorage.removeItem('duckHistory');
+    loadAll();
+  }
+}
+
+function resetAllSettings() {
+  if(confirm('모든 설정을 초기화하시겠습니까?')){
+    localStorage.removeItem('duckSettings');
+    loadAll();
+  }
+}
+
+function renderAll(){
+  renderDashboard();
+  renderHistory();
+  renderCharts();
+  calculateSimulator();
+  calculateCarcass();
+}
+
+function loadAll(){
+  loadSettings();
+  loadHistory();
+  loadWeeklyCosts();
+  renderAll();
+  ComplianceDB.init().then(() => {
+    switchTab('compliance');
+  }).catch(err => console.error('DB init failed:', err));
+  autoFetchPrices(); // Automatically fetch newest prices on startup!
+}
+
+</script>
+</body>
+</html>
